@@ -1,0 +1,16 @@
+[Unit]
+Description=apiAccess Service by @Rufu99
+After=network.target nss-lookup.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=root
+ExecStart=/root/ADMRufu/apiAccess/apiAccess
+ExecStartPre=/root/ADMRufu/apiAccess/autoLic
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=23
+
+[Install]
+WantedBy=multi-user.target

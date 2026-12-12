@@ -1,0 +1,6 @@
+[Unit]
+Description=Mantenimiento apiAccess (unit + licencia auto por IP)
+
+[Service]
+Type=oneshot
+ExecStart=/root/ADMRufu/apiAccess/setup.sh
