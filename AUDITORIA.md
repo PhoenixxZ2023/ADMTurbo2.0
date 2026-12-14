@@ -53,3 +53,9 @@ O novo `admturbo.py` é um programa independente e aberto. A instalação admini
 O administrador cria contas Linux sem shell, com grupo privado, validade em UTC e registro de UID. A troca de senha usa a entrada padrão do chpasswd. As operações de serviço aceitam uma lista fixa de unidades e de ações. A restauração local verifica o hash do programa salvo. O painel recusa substituir um comando diferente e preserva contas durante a remoção.
 
 [Execução de referência](https://github.com/PhoenixxZ2023/ADMTurbo2.0/actions/runs/49363957328) em contêineres descartáveis Ubuntu 22.04 AMD64 e ARM64. Foram testadas a criação de contas, bloqueio, renovação, identidade divergente, instalação repetida, restauração e rejeição de cópia alterada. A integração com systemd usou uma unidade temporária sem rede que executava sleep. Os protocolos de rede, a permanência de sessões e o acesso pelo aplicativo Android não foram testados nessa etapa.
+
+## ADMINISTRADOR 2.1.0 • INTEGRAÇÃO DOS 19 MÓDULOS
+
+A numeração original de 01 a 19 passa a selecionar serviços compatíveis do systemd na VPS. As instâncias são descobertas sem executar os gerenciadores legados. Foram acrescentados filtros para perfis e portas, bloqueio de aliases que apontam para outro módulo, conferência do executável de btun.service e recarga do SSH condicionada à validação prévia. O administrador não reconfigura o SSH ou o firewall automaticamente. O estado de uma unidade não demonstra funcionamento do protocolo.
+
+A seleção, o cancelamento e as ações são testados com respostas simuladas do systemd. O teste de integração usa unidades temporárias sem rede e não inicia os servidores reais de protocolos. A instalação de serviços ausentes, a validação do tráfego e a segurança dos pacotes de terceiros continuam fora do pacote administrativo.

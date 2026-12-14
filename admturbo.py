@@ -17,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSAO = '2.0.0'
+VERSAO = '2.1.0'
 BASE = Path('/var/lib/admturbo')
 CONTAS = BASE/'contas'
 VERSOES = BASE/'versoes'
@@ -26,16 +26,34 @@ ANTERIOR = BASE/'anterior'
 AMBIENTE = {'PATH':'/usr/sbin:/usr/bin:/sbin:/bin','LC_ALL':'C.UTF-8',
             'SYSTEMD_PAGER':'cat','SYSTEMD_COLORS':'0'}
 MARCA = 'ADMTurbo-2'
-SERVICOS = (
-    ('SSH','ssh'), ('DROPBEAR','dropbear'), ('SOCKS PYTHON','python'),
-    ('STUNNEL','stunnel4'), ('SLOWDNS','slowdns'), ('WS-EPRO','ws-epro'),
-    ('UDP-CUSTOM','udp-custom'), ('UDP-HYSTERIA','udp-hysteria'),
-    ('BADVPN-UDPGW','badvpn-udpgw'), ('SQUID','squid'), ('OPENVPN','openvpn@server'),
-    ('CHECKUSER','checkuser'), ('ATOKEN E HASH','aToken'), ('FILEBROWSER','filebrowser'),
-    ('V2RAY','v2ray'), ('SSHGO','sshGO'), ('WIREGUARD','wg-quick@wg0'),
-    ('HCR CUSTOM','hcr'), ('BHTTP TUNNEL','btun'), ('XRAY','xray'),
-    ('FAIL2BAN','fail2ban'))
-OPERAVEIS = {'stunnel4','squid','fail2ban'}
+# Ordem da tela "Gerenciador de protocolos" da suíte original.
+MODULOS = (
+    ('AJUSTES SSH', ('ssh','sshd')),
+    ('DROPBEAR', ('dropbear',)),
+    ('SOCKS PYTHON', ('socksPY','sockspy')),
+    ('STUNNEL (SSL)', ('stunnel4','stunnel')),
+    ('SLOWDNS', ('slowdns',)),
+    ('WS-EPRO', ('ws-epro',)),
+    ('UDP-CUSTOM', ('udp-custom',)),
+    ('UDP-HYSTERIA', ('udp-hysteria',)),
+    ('BADVPN-UDPGW', ('badvpn-udpgw',)),
+    ('SQUID', ('squid',)),
+    ('OPENVPN', ('openvpn@server','openvpn-server@server')),
+    ('CHECKUSER ONLINE', ('checkuser',)),
+    ('ATOKEN E HASH', ('aToken','atoken')),
+    ('FILEBROWSER', ('filebrowser',)),
+    ('V2RAY / XRAY', ('v2ray','xray')),
+    ('SSHGO', ('sshGo','sshGO','sshgo')),
+    ('WIREGUARD', ('wg-quick@wg0',)),
+    ('HCR CUSTOM', ('hcr','hcr-server')),
+    ('BHTTP TUNNEL', ('btun','bilola-server','bhttp')),
+)
+PERFIS = {4:('stunnel',),11:('openvpn','openvpn-server','openvpn-client'),
+          15:('v2ray','xray'),17:('wg-quick',)}
+CONFIGS = {'stunnel':'/etc/stunnel','openvpn':'/etc/openvpn',
+           'openvpn-server':'/etc/openvpn/server','openvpn-client':'/etc/openvpn/client',
+           'wg-quick':'/etc/wireguard'}
+EXTRAS = (('FAIL2BAN','fail2ban'),)
 API = (('APIACCESS','apiAccess'),('TELEGRAM','bottelegram'),('WHATSAPP','botWhatsapp'))
 
 
@@ -273,11 +291,148 @@ def estado_servico(unit):
         return 'N/D'
 
 
+def modulo_de(unit):
+    for i,(_,nomes) in enumerate(MODULOS,1):
+        if unit in nomes:
+            return i
+    port=re.fullmatch(r'(python|badvpn-udpgw)\.([1-9][0-9]{0,4})',unit)
+    if port and int(port[2])<=65535:
+        return 3 if port[1]=='python' else 9
+    instance=re.fullmatch(r'([a-z0-9-]+)@([A-Za-z0-9_][A-Za-z0-9_.-]{0,80})',unit)
+    if instance and '..' not in instance[2]:
+        for i,prefixos in PERFIS.items():
+            if instance[1] in prefixos:
+                return i
+    return None
+
+
+def listar_unidades():
+    nomes=set()
+    for comando in ('list-unit-files','list-units'):
+        saida=executar('/usr/bin/systemctl',comando,'--all','--type=service',
+                       '--no-legend','--plain','--no-pager',timeout=12)
+        for linha in saida.splitlines():
+            campos=linha.split()
+            if campos and campos[0].endswith('.service'):
+                nome=campos[0][:-8]
+                if modulo_de(nome):
+                    nomes.add(nome)
+    for prefixo,pasta in CONFIGS.items():
+        for path in Path(pasta).glob('*.conf'):
+            nome=prefixo+'@'+path.stem
+            if modulo_de(nome) and not path.is_symlink() and path.is_file():
+                nomes.add(nome)
+    return nomes
+
+
+def inventario():
+    disponivel=Path('/run/systemd/system').is_dir()
+    try:
+        unidades=listar_unidades() if disponivel else set()
+    except (OSError,Falha,subprocess.TimeoutExpired):
+        unidades=set()
+        disponivel=False
+    grupos={i:{} for i in range(1,len(MODULOS)+1)}
+    for unit in sorted(unidades):
+        estado=estado_servico(unit)
+        if estado!='AUSENTE':
+            grupos[modulo_de(unit)][unit]=estado
+    return grupos,disponivel
+
+
+def resumo(grupo,disponivel):
+    if not grupo:
+        return 'AUSENTE' if disponivel else 'N/D'
+    if len(grupo)==1:
+        return next(iter(grupo.values()))
+    return f'{list(grupo.values()).count("ATIVO")}/{len(grupo)} ATIVAS'
+
+
+def linhas_modulos():
+    grupos,ok=inventario()
+    for i,(nome,_) in enumerate(MODULOS,1):
+        yield f'{i:02} {nome} • {resumo(grupos[i],ok)}'
+        for unidade,estado in grupos[i].items():
+            yield f'{unidade}.service • {estado}'
+
+
+def verificar_ssh():
+    executar('/usr/sbin/sshd','-t')
+    dados=executar('/usr/sbin/sshd','-T')
+    nomes={'port':'PORTA','passwordauthentication':'AUTENTICAÇÃO POR SENHA',
+           'pubkeyauthentication':'CHAVE PÚBLICA','permitrootlogin':'LOGIN ROOT',
+           'maxauthtries':'TENTATIVAS','usepam':'PAM'}
+    linhas=['SINTAXE VÁLIDA • CONFIGURAÇÃO GLOBAL']
+    for linha in dados.splitlines():
+        chave,_,v=linha.partition(' ')
+        if chave in nomes:
+            linhas.append(nomes[chave]+' • '+{'yes':'SIM','no':'NÃO'}.get(v,v.upper()))
+    return linhas
+
+
+def conferir_unidade(unit):
+    exigir(modulo_de(unit) or unit=='fail2ban','UNIDADE FORA DO PAINEL')
+    info=executar('/usr/bin/systemctl','show','-p','Id','-p','LoadState','-p','FragmentPath',
+                  '-p','UnitFileState','-p','MainPID','-p','SubState',unit+'.service',timeout=8)
+    props=dict(l.split('=',1) for l in info.splitlines() if '=' in l)
+    exigir(props.get('LoadState')=='loaded','UNIDADE NÃO CARREGADA OU MASCARADA')
+    nome=props.get('Id','').removesuffix('.service')
+    exigir(nome==unit or (modulo_de(unit) and modulo_de(nome)==modulo_de(unit)),
+           'A UNIDADE APONTA PARA OUTRO SERVIÇO')
+    if unit=='btun' or nome=='btun':
+        # Outros projetos usam btun.service para TUN com PAM, sem BHTTP.
+        cmd=executar('/usr/bin/systemctl','show','-p','ExecStart','--value',unit+'.service')
+        exigir(re.search(r'path=[^ ;]*/bilola-server(?: |;|$)',cmd),'BTUN SEM IDENTIFICAÇÃO BHTTP • SOMENTE CONSULTA')
+    return props
+
+
 def operar(unit,acao):
-    exigir(unit in OPERAVEIS and acao in ('start','stop','restart'),'AÇÃO NÃO PERMITIDA')
+    indice=modulo_de(unit)
+    exigir((indice or unit=='fail2ban') and acao in ('start','stop','restart','reload'),
+           'AÇÃO NÃO PERMITIDA')
+    exigir((indice==1)==(acao=='reload'),'SSH ACEITA APENAS RECARGA VALIDADA')
     exigir(estado_servico(unit) in ('ATIVO','PARADO','FALHOU'),'SERVIÇO INDISPONÍVEL')
+    conferir_unidade(unit)
+    if indice==1:
+        exigir(estado_servico(unit)=='ATIVO','SSH NÃO ESTÁ ATIVO')
+        verificar_ssh()
     executar('/usr/bin/systemctl',acao,unit+'.service')
-    exigir(estado_servico(unit) in (('PARADO','AUSENTE') if acao=='stop' else ('ATIVO',)),'ESTADO FINAL INESPERADO')
+    exigir(estado_servico(unit) in (('PARADO','AUSENTE') if acao=='stop' else ('ATIVO',)),
+           'ESTADO FINAL INESPERADO')
+
+
+def gerenciar_unidade(nome,unit):
+    estado=estado_servico(unit)
+    opcoes={'1':'DETALHES DA UNIDADE','0':'VOLTAR'}
+    ssh=modulo_de(unit)==1
+    if ssh:
+        opcoes['2']='VALIDAR E CONSULTAR CONFIGURAÇÃO SSH'
+        if estado=='ATIVO':
+            opcoes['3']='VALIDAR E RECARREGAR SSH'
+    elif estado in ('ATIVO','PARADO','FALHOU'):
+        if estado=='ATIVO':
+            opcoes.update({'3':'REINICIAR','4':'PARAR'})
+        else:
+            opcoes['2']='INICIAR'
+    escolha=escolher(f'{nome} • {unit}.service • {estado}',opcoes)
+    if escolha=='0':
+        return
+    exigir(escolha in opcoes,'OPÇÃO INVÁLIDA')
+    if escolha=='1':
+        dados=conferir_unidade(unit)
+        caixa(nome,['UNIDADE • '+dados['Id'],'ARQUIVO • '+dados.get('FragmentPath',''),
+                    'PID • '+dados.get('MainPID','0'),'ESTADO • '+dados.get('SubState',''),
+                    'INICIALIZAÇÃO • '+dados.get('UnitFileState','')])
+    elif ssh and escolha=='2':
+        caixa(nome,verificar_ssh())
+    else:
+        verbo='reload' if ssh else {'2':'start','3':'restart','4':'stop'}[escolha]
+        print('ALTERAR O SERVIÇO PODE INTERROMPER CONEXÕES. MANTENHA O CONSOLE DE RECUPERAÇÃO DISPONÍVEL.')
+        if not sim(opcoes[escolha]+' • '+unit+'.service?'):
+            return
+        operar(unit,verbo)
+        print('ESTADO FINAL •',estado_servico(unit))
+    input('ENTER PARA VOLTAR ')
 
 
 def recursos():
@@ -349,27 +504,48 @@ def usuarios():
 
 def servicos():
     while True:
-        itens={str(i):nome+' • '+estado_servico(unit) for i,(nome,unit) in enumerate(SERVICOS,1)}
+        grupos,ok=inventario()
+        itens={str(i):nome+' • '+resumo(grupos[i],ok) for i,(nome,_) in enumerate(MODULOS,1)}
         n=escolher('CONEXÕES E PROTOCOLOS',{**itens,'0':'VOLTAR'})
         if n=='0':
             return
         exigir(n in itens,'OPÇÃO INVÁLIDA')
-        nome,unit=SERVICOS[int(n)-1]
-        if unit in OPERAVEIS and estado_servico(unit) in ('ATIVO','PARADO','FALHOU'):
-            acao=escolher(nome,{'1':'INICIAR','2':'PARAR','3':'REINICIAR','0':'VOLTAR'})
-            cmd={'1':'start','2':'stop','3':'restart'}.get(acao)
-            if cmd and sim({"start":"INICIAR","stop":"PARAR","restart":"REINICIAR"}[cmd]+' • '+nome+'?'):
-                operar(unit,cmd)
-        else:
-            print(unit+'.service','• CONSULTA •',estado_servico(unit))
+        nome,padroes=MODULOS[int(n)-1]
+        grupo=grupos[int(n)]
+        if not grupo:
+            caixa(nome,['NENHUMA UNIDADE INSTALADA DETECTADA' if ok else 'SYSTEMD INDISPONÍVEL',
+                        'UNIDADES PROCURADAS',*(u+'.service' for u in padroes)])
             input('ENTER PARA VOLTAR ')
+            continue
+        if len(grupo)>1:
+            unidades={str(i):u for i,u in enumerate(grupo,1)}
+            chave=escolher(nome,{**{k:u+' • '+grupo[u] for k,u in unidades.items()},'0':'VOLTAR'})
+            if chave=='0':
+                continue
+            exigir(chave in unidades,'OPÇÃO INVÁLIDA')
+            unit=unidades[chave]
+        else:
+            unit=next(iter(grupo))
+        gerenciar_unidade(nome,unit)
+
+
+def ferramentas():
+    while True:
+        op=escolher('FERRAMENTAS EXTRAS',{'1':'RECURSOS DA VPS','2':'FAIL2BAN • '+estado_servico('fail2ban'),'0':'VOLTAR'})
+        if op=='0':
+            return
+        if op=='1':
+            caixa('RECURSOS',recursos())
+            input('ENTER PARA VOLTAR ')
+        elif op=='2':
+            gerenciar_unidade('FAIL2BAN','fail2ban')
 
 
 def menu():
     while True:
         try:
             acao=escolher('ADMTURBO '+VERSAO+' • PAINEL PRINCIPAL',{
-                '1':'GERENCIAR CONTAS','2':'CONEXÕES E PROTOCOLOS','3':'RECURSOS DA VPS',
+                '1':'GERENCIAR CONTAS','2':'CONEXÕES E PROTOCOLOS','3':'FERRAMENTAS EXTRAS',
                 '4':'ESTADO DA API E DOS BOTS','5':'CONFERIR INSTALAÇÃO','6':'RESTAURAR VERSÃO',
                 '7':'REMOVER PAINEL','8':'SAIR DO SCRIPT','0':'SAIR'})
             if acao in ('0','8'):
@@ -381,7 +557,8 @@ def menu():
                 servicos()
                 continue
             if acao=='3':
-                caixa('RECURSOS',recursos())
+                ferramentas()
+                continue
             if acao=='4':
                 caixa('API E BOTS',[name+' • '+estado_servico(unit) for name,unit in API])
             if acao=='5':
@@ -402,8 +579,10 @@ def main(args):
     os.umask(0o077)
     if args==['--instalar']:
         instalar()
+    elif args==['--modulos']:
+        caixa('CONEXÕES E PROTOCOLOS',linhas_modulos())
     elif args==['--diagnostico']:
-        caixa('ADMTURBO '+VERSAO,recursos()+['SHA-256 '+atual()]+[n+' • '+estado_servico(u) for n,u in SERVICOS+API])
+        caixa('ADMTURBO '+VERSAO,recursos()+['SHA-256 '+atual()]+list(linhas_modulos())+[n+' • '+estado_servico(u) for n,u in EXTRAS+API])
     elif args==['--restaurar']:
         restaurar()
     elif args==['--remover']:

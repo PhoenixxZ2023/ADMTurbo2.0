@@ -1,7 +1,7 @@
 name: Conferir tradução e scripts
 on:
   push:
-    branches: [revisao/pt-br-auditoria]
+    branches: [revisao/pt-br-auditoria, integracao/modulos-19]
 permissions:
   contents: read
 jobs:
@@ -47,6 +47,9 @@ jobs:
             /admturbo.py
             /install.sh
             /testar_servidor.py
+            /testar_modulos.py
+      - name: Conferir as 19 integrações
+        run: python3 -I -B testar_modulos.py
       - name: Testar contas reais e instalação em ambiente descartável
         run: |
           docker build -t adm-servidor - <<'DOCKER'
@@ -64,10 +67,21 @@ jobs:
           set -eu
           test "$(systemctl show -p LoadState --value stunnel4.service)" = not-found
           sudo systemd-run --unit=stunnel4 --property=DynamicUser=yes --property=PrivateNetwork=yes --property=NoNewPrivileges=yes /usr/bin/sleep 120
+          for unit in python.18716 badvpn-udpgw.18717 v2ray@admteste xray@admteste sshGo; do
+            test "$(systemctl show -p LoadState --value "$unit.service")" = not-found
+            sudo systemd-run --unit="$unit" --property=DynamicUser=yes --property=PrivateNetwork=yes --property=NoNewPrivileges=yes /usr/bin/sleep 120
+          done
           sudo python3 -I -B - <<'PY'
           import runpy
           a=runpy.run_path('admturbo.py')
           assert a['estado_servico']('stunnel4')=='ATIVO'
+          grupos,ok=a['inventario']()
+          assert ok and grupos[4]['stunnel4']=='ATIVO'
+          for i,unit in [(3,'python.18716'),(9,'badvpn-udpgw.18717'),(15,'v2ray@admteste'),(15,'xray@admteste'),(16,'sshGo')]:
+              assert grupos[i][unit]=='ATIVO'
+              a['operar'](unit,'restart')
+              a['operar'](unit,'stop')
+          print('APROVADO • DESCOBERTA DE PORTAS E PERFIS NO SYSTEMD')
           a['operar']('stunnel4','restart')
           assert a['estado_servico']('stunnel4')=='ATIVO'
           a['operar']('stunnel4','stop')
@@ -90,8 +104,8 @@ jobs:
       - name: Validar o pacote e os dois links do instalador
         run: |
           python3 -I -B empacotar_admin.py
-          unzip -q ADMTurbo-2.0.0-Servidor.zip
-          (cd ADMTurbo-2.0.0-Servidor && sha256sum -c SHA256SUMS)
+          unzip -q ADMTurbo-2.1.0-Servidor.zip
+          (cd ADMTurbo-2.1.0-Servidor && sha256sum -c SHA256SUMS)
           python3 -I -B - <<'PY'
           from pathlib import Path
           import re,subprocess,hashlib
