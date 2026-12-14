@@ -27,6 +27,9 @@ def testar_trafego(nome,porta):
                  'outbounds':[{'protocol':cfg['inbounds'][0]['protocol'],'settings':{
                  'vnext':[{'address':'127.0.0.1','port':porta,'users':[user]}]}}]}
         args=['run','-c','cliente.json','-format','json']
+    if nome=='xray':
+        cliente['log']={'loglevel':'debug'}
+        cliente['inbounds']=[{'listen':'127.0.0.1','port':21992,'protocol':'socks','settings':{'auth':'noauth'}}]
     a['gravar'](pasta/'teste',json.dumps(cliente).encode())
     unit='ensaio-'+nome
     try:
@@ -43,6 +46,11 @@ def testar_trafego(nome,porta):
         else:
             raise RuntimeError('CLIENTE NÃO INICIOU')
         with s:
+            if nome=='xray':
+                s.sendall(b'\x05\x01\x00')
+                assert s.recv(2,socket.MSG_WAITALL)==b'\x05\x00'
+                s.sendall(b'\x05\x01\x00\x01\x7f\x00\x00\x01\x55\xe7')
+                assert s.recv(10,socket.MSG_WAITALL)[:2]==b'\x05\x00'
             s.sendall(b'ADMTURBO')
             with dest.accept()[0] as peer:
                 peer.settimeout(5)
@@ -50,6 +58,12 @@ def testar_trafego(nome,porta):
                 peer.sendall(b'RETORNO')
                 assert s.recv(7,socket.MSG_WAITALL)==b'RETORNO'
         print('APROVADO • TRÁFEGO BIDIRECIONAL',nome)
+    except Exception:
+        import re
+        for u in [unit,nome]:
+            log=subprocess.check_output(['journalctl','-u',u,'-n','16','-o','cat']).decode(errors='replace')
+            print(re.sub('[a-zA-Z0-9-]{22,}','***',log)[-1800:])
+        raise
     finally:
         subprocess.run(['systemctl','stop',unit])
         (pasta/'teste').unlink()
