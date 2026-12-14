@@ -1,4 +1,4 @@
-# ADMTURBO 2.1.1
+# ADMTURBO 2.1.2
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -15,8 +15,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/ede713fb103d8f653baea91eef320737964c3c17/admturbo.py"
-  printf '%s  %s\n' 'd1b898e1cb23ebfe6f5928c4ae68b56fb94a6913fdd338541eb256feb0e0a388' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/34b390197122f24308857cd8b9c4302427216db7/admturbo.py"
+  printf '%s  %s\n' '9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -28,8 +28,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/ede713fb103d8f653baea91eef320737964c3c17/admturbo.py"
-  printf '%s  %s\n' 'd1b898e1cb23ebfe6f5928c4ae68b56fb94a6913fdd338541eb256feb0e0a388' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/34b390197122f24308857cd8b9c4302427216db7/admturbo.py"
+  printf '%s  %s\n' '9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -83,11 +83,37 @@ admturbo --instalar-modulo 09
 |---|---|---|
 | Ubuntu via APT | 01 OpenSSH, 02 Dropbear, 04 Stunnel, 10 Squid, 11 OpenVPN e 17 ferramentas WireGuard | Exibe o plano e recusa remoções ou atualizações previstas. Use índices atualizados. Pacotes instalados são preservados. |
 | Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | Usa a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. HCR requer AMD64. Os demais aceitam AMD64 e ARM64. |
-| Serviço preexistente | 03, 06, 07, 08, 12, 13, 14, 15 e 16 | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses nove módulos. |
+| Serviço local | 03 SOCKS Python, 07 UDP Custom, 08 Hysteria 2, 12 CheckUser e 15 V2Ray e Xray | UDP Custom requer AMD64. Os demais aceitam AMD64 e ARM64. |
+| Serviço preexistente | 06 WS-EPRO, 13 AToken, 14 FileBrowser e 16 SSHGo | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses quatro módulos. |
 
 **ANTES DE CONFIRMAR O APT** — Os pacotes podem abrir portas, iniciar serviços e habilitar a inicialização automática conforme a política do Ubuntu. Confira o console de recuperação e os conflitos de porta, especialmente entre Dropbear e OpenSSH. A instalação de um pacote não gera perfis OpenVPN ou WireGuard, certificados Stunnel ou regras de firewall.
 
-**SERVIÇOS LOCAIS** — Os quatro serviços usam somente 127.0.0.1. Abra a opção 02 novamente e escolha INICIAR. Não há exposição pública nem início automático no boot por essas unidades. Informe a porta SSH correta para SlowDNS, HCR e BHTTP. Para SlowDNS, informe também um domínio sob seu controle. A chave privada permanece em /var/lib/admturbo/slowdns.key. Consulte somente a pública com `admturbo --chave-publica-dns`. Requer OpenSSL e systemd com LoadCredential. O painel preserva arquivos existentes em /usr/local/lib/admturbo e /etc/systemd/system.
+**SERVIÇOS LOCAIS** — As unidades locais usam somente 127.0.0.1. Abra a opção 02 novamente e escolha INICIAR. Não há exposição pública nem início automático no boot por essas unidades. Informe a porta SSH correta para SlowDNS, HCR e BHTTP. Para SlowDNS, informe também um domínio sob seu controle. A chave privada permanece em /var/lib/admturbo/slowdns.key. Consulte somente a pública com `admturbo --chave-publica-dns`. Requer OpenSSL e systemd com LoadCredential. O painel preserva arquivos existentes em /usr/local/lib/admturbo e /etc/systemd/system.
+
+### SERVIÇOS DA VERSÃO 2.1.2
+
+**Todos usam 127.0.0.1.** Instale apenas os que deseja e inicie cada um pela opção 02. As portas abaixo são sugestões editáveis. Clientes externos não conseguem acessar essas portas diretamente.
+
+| Opção | Instalar pelo terminal | Porta | Função |
+|---|---|---|---|
+| 03 | `admturbo --instalar-modulo 03` | TCP 1080 | SOCKS5 e HTTP CONNECT para localhost ou 127.0.0.1 na porta SSH informada. |
+| 07 | `admturbo --instalar-modulo 07` | UDP 36712 | UDP Custom extraído da publicação AMD64 verificada. Sem redirecionamento de portas ou alteração de iptables. |
+| 08 | `admturbo --instalar-modulo 08` | UDP 14443 | Hysteria 2 com senha aleatória e certificado TLS local válido por 365 dias. Requer OpenSSL. |
+| 12 | `admturbo --instalar-modulo 12` | TCP 18790 | CheckUser com API local autenticada. |
+| 15 | `admturbo --instalar-modulo v2ray` | TCP 11080 | VMess sobre TCP com UUID próprio. |
+| 15 | `admturbo --instalar-modulo xray` | TCP 11081 | VLESS sobre TCP com UUID próprio. |
+
+Na opção 15, caso já exista um núcleo, use a opção de instalação do outro. Cada um tem sua própria unidade. Para V2Ray, Xray e Hysteria 2, os downloads vêm das publicações oficiais com versões fixas e verificação SHA-256. Não exponha diretamente os perfis TCP sem TLS.
+
+O administrador grava configurações privadas em `/var/lib/admturbo/NOME/config`. Use o nome da unidade, como `xray`, `v2ray`, `udp-hysteria`, `udp-custom` ou `checkuser`. Proteja esses arquivos. No Hysteria, use o arquivo público `cert` como autoridade de confiança local e preserve o arquivo privado `key`. Reinicie o serviço após alterações de configuração.
+
+**CHECKUSER** — Consulte `GET /checkuser/adm_joao` com o cabeçalho `Authorization: Bearer TOKEN`. Como root, o exemplo a seguir passa o token pela entrada padrão do curl.
+
+```bash
+printf 'Authorization: Bearer %s\n' "$(cat /var/lib/admturbo/checkuser/config)" | curl -fsS -H @- http://127.0.0.1:18790/checkuser/adm_joao
+```
+
+A resposta traz usuário, estado, validade em UTC e uma estimativa de processos SSH. Um processo não equivale necessariamente a uma conexão. A consulta aceita somente contas gerenciadas pelo painel. Para atualizar o índice após alterações externas, use `admturbo --sincronizar-checkuser`. A API retorna 401 para token inválido e 404 para conta ausente. A compatibilidade com clientes que esperam outros formatos de CheckUser ainda precisa ser conferida.
 
 ### UNIDADES RECONHECIDAS
 
