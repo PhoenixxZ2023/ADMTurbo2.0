@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
 """ADMTurbo 2.1 • Administração local sem dependências Python externas."""
 import contextlib
+import json
 from datetime import datetime, timedelta, timezone
 import fcntl
 import getpass
@@ -17,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSAO = '2.1.1'
+VERSAO = '2.1.2'
 BASE = Path('/var/lib/admturbo')
 CONTAS = BASE/'contas'
 VERSOES = BASE/'versoes'
@@ -252,6 +253,7 @@ def criar(nome,dias,valor):
             executar('/usr/sbin/userdel',nome)
             path.unlink(missing_ok=True)
             raise
+        publicar_conta(nome)
 
 
 def alterar(nome,acao,valor=''):
@@ -269,6 +271,7 @@ def alterar(nome,acao,valor=''):
             executar('/usr/sbin/usermod','-L' if acao=='6' else '-U',nome)
         else:
             raise Falha('AÇÃO INVÁLIDA')
+        publicar_conta(nome)
 
 
 def lista():
@@ -525,7 +528,315 @@ DIGEST = {
 }
 
 
+NOVOS = {'socksPY':(3,1080),'udp-custom':(7,36712),'udp-hysteria':(8,14443),
+         'checkuser':(12,18790),'v2ray':(15,11080),'xray':(15,11081)}
+FONTES = {
+    "v2ray-amd64": [
+        "https://github.com/v2fly/v2ray-core/releases/download/v5.53.0/v2ray-linux-64.zip",
+        "6bbb8aee65a57d0b12599b4b7c842b3ad0daca4436e661d94015c447cb31b4fa"
+    ],
+    "v2ray-arm64": [
+        "https://github.com/v2fly/v2ray-core/releases/download/v5.53.0/v2ray-linux-arm64-v8a.zip",
+        "2bda03a3d6b93122cb418504dc1c9ada10f99ae6be58a1fcc4a5ca1a01e12a30"
+    ],
+    "xray-amd64": [
+        "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip",
+        "b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82"
+    ],
+    "xray-arm64": [
+        "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-arm64-v8a.zip",
+        "64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be"
+    ],
+    "udp-hysteria-amd64": [
+        "https://github.com/HyNetworks/hysteria/releases/download/app/v2.14.0/hysteria-linux-amd64",
+        "fc25edff9948708cb00a4ff01f3bccde677660aca050133bb1ad46c6860362d2"
+    ],
+    "udp-hysteria-arm64": [
+        "https://github.com/HyNetworks/hysteria/releases/download/app/v2.14.0/hysteria-linux-arm64",
+        "e7c52241299fe85aba11e9d36e85d8d88ddbb5799ac0e33d272219d20e313bab"
+    ]
+}
+ACERVO='https://github.com/PhoenixxZ2023/ADMTurbo2.0/releases/download/adm-legado-amd64-v1/ADMTurbo2.0-linux-amd64.zip'
+CONSULTA=BASE/'consulta'
+
+# Programas independentes executados por usuários dinâmicos, sem acesso ao administrador.
+SOCKS=r'''
+import asyncio,sys,struct
+port,target=map(int,sys.argv[1:])
+async def forward(reader,writer):
+    while chunk:=await asyncio.wait_for(reader.read(32768),600):
+        writer.write(chunk)
+        await writer.drain()
+    writer.write_eof()
+
+async def handshake(r,w):
+    if await r.readexactly(1)==b'\x05':
+        methods=await r.readexactly((await r.readexactly(1))[0])
+        if 0 not in methods:
+            w.write(b'\x05\xff')
+            return
+        w.write(b'\x05\x00')
+        if await r.readexactly(3)!=b'\x05\x01\x00':
+            return
+        typ=await r.readexactly(1)
+        if typ==b'\x01':
+            ok=await r.readexactly(4)==b'\x7f\x00\x00\x01'
+        elif typ==b'\x03':
+            ok=await r.readexactly((await r.readexactly(1))[0]) in (b'localhost',b'127.0.0.1')
+        else:
+            ok=False
+        if not ok or struct.unpack('!H',await r.readexactly(2))[0]!=target:
+            w.write(b'\x05\x02'+bytes(8))
+            return
+        return b'\x05\x00\x00\x01\x7f\x00\x00\x01'+struct.pack('!H',target)
+    req=b'C'+await r.readuntil(b'\r\n\r\n')
+    if req.split(b'\r\n')[0] not in [f'CONNECT {h}:{target} HTTP/1.{v}'.encode()
+                                    for h in ('localhost','127.0.0.1') for v in (0,1)]:
+        w.write(b'HTTP/1.1 403 Forbidden\r\n\r\n')
+        return
+    return b'HTTP/1.1 200 Connection Established\r\n\r\n'
+
+count=0
+async def client(r,w):
+    global count
+    if count>=64:
+        w.close()
+        return
+    count+=1
+    out=None
+    tasks=[]
+    try:
+        answer=await asyncio.wait_for(handshake(r,w),8)
+        if not answer:
+            return
+        src,out=await asyncio.wait_for(asyncio.open_connection('127.0.0.1',target),5)
+        w.write(answer)
+        tasks=[asyncio.create_task(forward(r,out)),asyncio.create_task(forward(src,w))]
+        await asyncio.gather(*tasks)
+    except (OSError,asyncio.IncompleteReadError,asyncio.LimitOverrunError,asyncio.TimeoutError):
+        pass
+    finally:
+        for t in tasks:
+            t.cancel()
+        if out:
+            out.close()
+        w.close()
+        count-=1
+async def main():
+    server=await asyncio.start_server(client,'127.0.0.1',port,limit=8192)
+    async with server:
+        await server.serve_forever()
+asyncio.run(main())
+'''
+
+CHECK=r'''
+import sys,json,secrets,re,os,datetime
+from pathlib import Path
+from http.server import HTTPServer,BaseHTTPRequestHandler
+token=(Path(os.environ['CREDENTIALS_DIRECTORY'])/'config').read_bytes().strip()
+class Consulta(BaseHTTPRequestHandler):
+    def setup(self):
+        self.request.settimeout(4)
+        super().setup()
+    def log_message(self,*args):
+        pass
+    def resposta(self,code,obj):
+        body=json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Length',str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def do_GET(self):
+        if not secrets.compare_digest(self.headers.get('Authorization','').encode(),b'Bearer '+token):
+            return self.resposta(401,{})
+        m=re.fullmatch('/checkuser/(adm_[a-z][a-z0-9_-]{0,23})',self.path)
+        if not m:
+            return self.resposta(404,{})
+        try:
+            uid,status,date=json.loads((Path('/run/consulta')/m[1]).read_bytes())
+        except FileNotFoundError:
+            return self.resposta(404,{})
+        if date and status=='ATIVA' and date<=datetime.datetime.now(datetime.timezone.utc).date().isoformat():
+            status='VENCIDA'
+        sessions=0
+        for p in Path('/proc').glob('[0-9]*'):
+            try:
+                if p.stat().st_uid==uid and (p/'comm').read_text().strip() in ('sshd','sshd-session','dropbear'):
+                    sessions+=1
+            except OSError:
+                continue
+        self.resposta(200,dict(usuario=m[1],estado=status,validade=date,processos_ssh=sessions))
+HTTPServer(('127.0.0.1',int(sys.argv[1])),Consulta).serve_forever()
+'''
+
+
+def publicar_conta(nome):
+    if not CONSULTA.exists():
+        return
+    validar(nome)
+    seguro(CONSULTA,True)
+    path=CONSULTA/nome
+    try:
+        status,date=conta(nome)
+        uid=int(identidade(nome))
+    except (KeyError,Falha,OSError):
+        path.unlink(missing_ok=True)
+        return
+    gravar(path,json.dumps([uid,status,str(date) if date else None]).encode(),0o644)
+
+
+def sincronizar():
+    criar_pasta(CONSULTA,0o755)
+    for p in set(x.name for x in CONSULTA.iterdir())|set(x.name for x in CONTAS.iterdir()):
+        publicar_conta(p)
+
+
+def programa(nome):
+    import zipfile
+    import io
+    if nome in ('socksPY','checkuser'):
+        return (SOCKS if nome=='socksPY' else CHECK).encode()
+    arch={'x86_64':'amd64','aarch64':'arm64'}.get(platform.machine())
+    if nome=='udp-custom':
+        exigir(arch=='amd64','UDP CUSTOM DISPONÍVEL APENAS EM AMD64')
+        url,digest=ACERVO,'984d5ea5c84b59b67738b5110e99abd8c41df1c675f91dc830ab9e0004a58143'
+    else:
+        item=f'{nome}-{arch}'
+        exigir(item in FONTES,'ARQUITETURA INDISPONÍVEL')
+        url,digest=FONTES[item]
+    data=download(url,digest,130 if nome=='udp-custom' else 64)
+    if nome!='udp-hysteria':
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            entry='sbin/udp-custom' if nome=='udp-custom' else nome
+            exigir(z.getinfo(entry).file_size<=128*1024**2,'ARQUIVO EXCESSIVO')
+            data=z.read(entry)
+        if nome=='udp-custom':
+            # Somente o payload UDP da revisão fixada, sem executar o gerenciador.
+            data=data[0x9a460:0x9a460+0x48f9f0]
+            exigir(sha(data)=='87ddd5c26d114dcce2b6f6c645d2b42df403f258e6b4795309e20d3b37a4e5ee','UDP CUSTOM DIVERGENTE')
+    exigir(data[:6]==b'\x7fELF\x02\x01' and int.from_bytes(data[18:20],'little')==
+           {'amd64':62,'arm64':183}[arch],'EXECUTÁVEL INCOMPATÍVEL')
+    return data
+
+
+def preparar_novo(nome,porta,ssh,dirpriv):
+    import secrets,uuid
+    cfg=None
+    cred=''
+    addr=f'127.0.0.1:{porta}'
+    cmd=str(LIB/nome)
+    conf='${CREDENTIALS_DIRECTORY}/config'
+    if nome=='socksPY':
+        exigir(type(ssh)==int and 1<=ssh<=65535 and ssh!=porta,'PORTA SSH INVÁLIDA')
+        cmd=f'/usr/bin/python3 -I -B {cmd} {porta} {ssh}'
+    elif nome=='checkuser':
+        sincronizar()
+        cfg=secrets.token_hex(32)
+        cred=f'BindReadOnlyPaths={CONSULTA}:/run/consulta\n'
+        cmd=f'/usr/bin/python3 -I -B {cmd} {porta}'
+    elif nome in ('v2ray','xray'):
+        x=nome=='xray'
+        user={'id':str(uuid.uuid4())}
+        settings={'clients':[user]}
+        if x:
+            settings['decryption']='none'
+        else:
+            user['alterId']=0
+        cfg={'log':{'loglevel':'warning'},'inbounds':[{'listen':'127.0.0.1','port':porta,
+             'protocol':'vless' if x else 'vmess','settings':settings}],
+             'outbounds':[{'protocol':'freedom','settings':{}}]}
+        cmd+=f' run -c {conf} -format json'
+    elif nome=='udp-custom':
+        cfg={'listen':addr,'stream_buffer':4194304,'receive_buffer':4194304,
+             'auth':{'mode':'passwords','config':[secrets.token_hex(24)]}}
+        cmd+=f' -config {conf} server'
+        cred='IPAddressDeny=any\nIPAddressAllow=localhost\n'
+    elif nome=='udp-hysteria':
+        executar('/usr/bin/openssl','req','-x509','-newkey','rsa:3072','-nodes','-days','365',
+                 '-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1',
+                 '-keyout',str(dirpriv/'key'),'-out',str(dirpriv/'cert'))
+        cred=''.join(f'LoadCredential={k}:{dirpriv/k}\n' for k in ('cert','key'))
+        cfg={'listen':addr,'tls':{'cert':'cert','key':'key'},
+             'auth':{'type':'password','password':secrets.token_hex(32)}}
+        cmd+=' server -c config.yaml --disable-update-check'
+    else:
+        raise Falha('MÓDULO DESCONHECIDO')
+    if cfg:
+        gravar(dirpriv/'config',(cfg if isinstance(cfg,str) else json.dumps(cfg)).encode())
+        key='config.yaml' if nome=='udp-hysteria' else 'config'
+        cred+=f'LoadCredential={key}:{dirpriv}/config\nWorkingDirectory=%d\n'
+    return unidade(nome,cred,cmd)
+
+
+def instalar_novo(nome,porta,ssh=None):
+    import socket
+    exigir(nome in NOVOS and type(porta)==int and 1024<=porta<=65535,'SERVIÇO OU PORTA INVÁLIDA')
+    unit=UNITS/(nome+'.service')
+    exe=LIB/nome
+    pasta=BASE/nome
+    with exclusivo():
+        exigir(estado_servico(nome)=='AUSENTE','UNIDADE EXISTENTE OU SYSTEMD INDISPONÍVEL')
+        exigir(not any(os.path.lexists(p) for p in (unit,exe,pasta)),'ARQUIVO EXISTENTE PRESERVADO')
+        udp=nome.startswith('udp-')
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM if udp else socket.SOCK_STREAM) as s:
+            s.bind(('127.0.0.1',porta))
+        data=programa(nome)
+        criar_pasta(LIB.parent,0o755)
+        criar_pasta(LIB,0o755)
+        criar_pasta(pasta)
+        try:
+            spec=preparar_novo(nome,porta,ssh,pasta)
+            gravar(pasta/'porta',str(porta).encode())
+            gravar(pasta/'sha256',sha(data).encode())
+            gravar(exe,data,0o755)
+            try:
+                registrar(nome,unit,spec)
+            except BaseException:
+                exe.unlink()
+                raise
+        except BaseException:
+            shutil.rmtree(pasta)
+            raise
+    print('INSTALADO • INICIE PELO MENU 02 • SHA-256',sha(data))
+    if (pasta/'config').exists():
+        print('CONFIGURAÇÃO PRIVADA •',pasta/'config')
+
+
+def registrar(nome,unit,spec):
+    gravar(unit,spec,0o644)
+    try:
+        executar('/usr/bin/systemctl','daemon-reload')
+        info=conferir_unidade(nome)
+        exigir(info.get('FragmentPath')==str(unit),'CONFLITO DE UNIDADES')
+    except BaseException:
+        unit.unlink()
+        with contextlib.suppress(Exception):
+            executar('/usr/bin/systemctl','daemon-reload')
+        raise
+
+
+def oferecer_novo(nome):
+    print('SERVIÇO LOCAL • 127.0.0.1 • SEM ABERTURA DE FIREWALL')
+    if not sim('INSTALAR '+nome.upper()+'?'):
+        return
+    def ler(rotulo,padrao):
+        x=input(f'{rotulo} [{padrao}] ► ').strip() or str(padrao)
+        exigir(re.fullmatch('[0-9]{1,5}',x),'PORTA INVÁLIDA')
+        return int(x)
+    porta=ler('PORTA LOCAL',NOVOS[nome][1])
+    instalar_novo(nome,porta,ler('PORTA SSH',22) if nome=='socksPY' else None)
+
+
 def obter(nome):
+    arq={'x86_64':'amd64','aarch64':'arm64'}.get(platform.machine())
+    item=f'{nome}-{arq}'
+    exigir(item in DIGEST,'SEM PUBLICAÇÃO COMPATÍVEL COM ESTA ARQUITETURA')
+    return download(ORIGEM+item,DIGEST[item],32)
+
+
+def download(url,digest,limite):
     import urllib.request
     from urllib.parse import urlsplit
     from http.client import HTTPException
@@ -538,16 +849,13 @@ def obter(nome):
                 'ORIGEM RECUSADA')
             return super().redirect_request(req,fp,code,msg,headers,newurl)
 
-    arq={'x86_64':'amd64','aarch64':'arm64'}.get(platform.machine())
-    item=f'{nome}-{arq}'
-    exigir(item in DIGEST,'SEM PUBLICAÇÃO COMPATÍVEL COM ESTA ARQUITETURA')
     try:
         cliente=urllib.request.build_opener(urllib.request.ProxyHandler({}),Github())
-        with cliente.open(ORIGEM+item,timeout=60) as r:
-            data=r.read(32*1024*1024+1)
+        with cliente.open(url,timeout=100) as r:
+            data=r.read(limite*1024*1024+1)
     except (OSError,HTTPException) as e:
-        raise Falha('DOWNLOAD INTERROMPIDO • '+item) from e
-    exigir(sha(data)==DIGEST[item],'SHA-256 DIVERGENTE')
+        raise Falha('DOWNLOAD INTERROMPIDO') from e
+    exigir(sha(data)==digest,'SHA-256 DIVERGENTE')
     return data
 
 
@@ -600,6 +908,10 @@ def definir(i,porta,ssh,dominio=''):
                   f'{dominio_dns(dominio)} 127.0.0.1:{ssh}')
         if i==18:
             args+=' --transport plain --max-download-frame 16384 --download-poll-timeout 6s'
+    return unidade(nome,credencial,f'{LIB/nome} {args}')
+
+
+def unidade(nome,credencial,cmd):
     return f"""[Unit]
 Description=ADMTurbo {nome} local
 After=network.target
@@ -617,7 +929,7 @@ CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 TasksMax=128
 MemoryMax=256M
-{credencial}ExecStart={LIB/nome} {args}
+{credencial}ExecStart={cmd}
 """.encode()
 
 
@@ -641,16 +953,7 @@ def instalar_local(i,porta,ssh,dominio=''):
             print('CHAVE PÚBLICA •',chave_dns(criar=True))
         gravar(exe,data,0o755)
         try:
-            gravar(unit,spec,0o644)
-            try:
-                executar('/usr/bin/systemctl','daemon-reload')
-                info=conferir_unidade(servico)
-                exigir(info.get('FragmentPath')==str(unit),'CONFLITO DE UNIDADES')
-            except BaseException:
-                unit.unlink()
-                with contextlib.suppress(Exception):
-                    executar('/usr/bin/systemctl','daemon-reload')
-                raise
+            registrar(servico,unit,spec)
         except BaseException:
             exe.unlink()
             raise
@@ -685,6 +988,14 @@ def instalar_apt(i):
 
 
 def oferecer(i):
+    if i==15:
+        op=escolher('INSTALAR NÚCLEO',{'1':'V2RAY • VMESS','2':'XRAY • VLESS','0':'VOLTAR'})
+        if op in ('1','2'):
+            oferecer_novo('v2ray' if op=='1' else 'xray')
+        return
+    for nome,(n,_) in NOVOS.items():
+        if i==n:
+            return oferecer_novo(nome)
     if i in PACOTES:
         instalar_apt(i)
     elif i in LOCAIS:
@@ -721,10 +1032,17 @@ def servicos():
                 oferecer(int(n))
             input('ENTER PARA VOLTAR ')
             continue
-        if len(grupo)>1:
+        extras={}
+        if n=='15' and ok:
+            extras={k:v for k,v in [('91','v2ray'),('92','xray')] if v not in grupo}
+        if len(grupo)>1 or extras:
             unidades={str(i):u for i,u in enumerate(grupo,1)}
-            chave=escolher(nome,{**{k:u+' • '+grupo[u] for k,u in unidades.items()},'0':'VOLTAR'})
+            chave=escolher(nome,{**{k:u+' • '+grupo[u] for k,u in unidades.items()},**{k:'INSTALAR '+v.upper() for k,v in extras.items()},'0':'VOLTAR'})
             if chave=='0':
+                continue
+            if chave in extras:
+                oferecer_novo(extras[chave])
+                input('ENTER PARA VOLTAR ')
                 continue
             exigir(chave in unidades,'OPÇÃO INVÁLIDA')
             unit=unidades[chave]
@@ -783,10 +1101,15 @@ def main(args):
     os.umask(0o077)
     if args==['--instalar']:
         instalar()
+    elif args==['--sincronizar-checkuser']:
+        with exclusivo():
+            sincronizar()
+    elif len(args)==2 and args[0]=='--instalar-modulo' and args[1] in ('v2ray','xray'):
+        oferecer_novo(args[1])
     elif len(args)==2 and args[0]=='--instalar-modulo':
         exigir(re.fullmatch('0?[1-9]|1[0-9]',args[1]),'MÓDULO INVÁLIDO')
         i=int(args[1])
-        exigir(i in PACOTES or i in LOCAIS,'SEM INSTALADOR NATIVO')
+        exigir(i in PACOTES or i in LOCAIS or any(i==x[0] for x in NOVOS.values()),'SEM INSTALADOR NATIVO')
         oferecer(i)
     elif args==['--chave-publica-dns']:
         print('CHAVE PÚBLICA •',chave_dns())

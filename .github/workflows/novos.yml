@@ -1,0 +1,25 @@
+name: Serviços locais do ADMTurbo
+on:
+  push:
+    branches: [entrega/admturbo-2-1-2]
+    paths: [admturbo.py, testar_novos.py, .github/workflows/novos.yml]
+permissions:
+  contents: read
+jobs:
+  protocolos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /testar_novos.py
+      - if: runner.environment == 'github-hosted'
+        run: sudo env ADM_CI=descartavel python3 -I -B -u testar_novos.py
