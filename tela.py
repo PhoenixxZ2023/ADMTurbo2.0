@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 def formatar(buf):
-    buf = re.sub(rb'(?<![/\w])ADMRufu(?![.\w/])',b'\033[1mADMTURBO 2.0\033[22m',buf)
+    buf = re.sub(rb'(?<!/)ADMRufu(?![.\w/])',b'\033[1mADMTURBO 2.0\033[22m',buf)
     buf = buf.replace(b'IDIOMA / LANGUAGE',b'\033[1mIDIOMA\033[22m')
     for label in (b'VENCIDA:',b'BLOQUEADA:',b'TOTAL:'):
         buf=buf.replace(label,b'  '+label)

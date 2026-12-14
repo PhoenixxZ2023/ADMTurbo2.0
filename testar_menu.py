@@ -28,6 +28,8 @@ def conferir():
                 if not buf:
                     break
                 raw+=buf
+                if phase==0 and len(raw)>100000:
+                    raw=raw[-9000:]
                 screen=re.sub(rb'\x1b\[[0-9;?]*[a-zA-Z]',b'',raw).decode(errors='replace')
                 if phase==0 and 'ESCOLHA UMA OPÇÃO' in screen:
                     assert 'GERENCIAR CONTAS' in screen and 'ADMTURBO 2.0' in screen
@@ -43,12 +45,17 @@ def conferir():
         finally:
             os.close(master)
             if p.poll() is None and phase!=3:
-                p.terminate()
+                p.kill()
             data=re.sub(rb'\x1b\[[0-9;?]*[a-zA-Z]',b'',raw).decode(errors='replace')
             for row in data.splitlines()[-85:]:
                 print('TELA |', ''.join(c for c in row if c.isprintable())[:125])
             print('ETAPA',phase)
-        assert phase==3 and p.wait(timeout=10)==0, p.returncode
+        try:
+            rc=p.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            raise
+        assert phase==3 and rc==0, rc
 
 if __name__=='__main__':
     conferir()

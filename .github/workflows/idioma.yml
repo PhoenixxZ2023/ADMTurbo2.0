@@ -30,4 +30,4 @@ jobs:
       - name: Instalar e conferir a navegação no painel isolado
         run: |
           bash install.sh --instalar "$RUNNER_TEMP/painel"
-          python3 -I -B testar_menu.py
+          timeout -k 5 140 python3 -I -B -u testar_menu.py
