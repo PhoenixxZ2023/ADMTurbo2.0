@@ -4,6 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 case "${1:-}" in
   --servidor)
+    [[ $# == 1 ]] || exit 2
     exec /usr/bin/python3 -I -B admturbo.py --instalar
     ;;
   --instalar|--empacotar)

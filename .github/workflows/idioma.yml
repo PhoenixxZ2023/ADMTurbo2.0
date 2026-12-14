@@ -58,3 +58,18 @@ jobs:
             -v "$PWD/install.sh:/work/install.sh:ro" \
             -v "$PWD/testar_servidor.py:/work/testar_servidor.py:ro" \
             adm-servidor python3 -I -B -u /work/testar_servidor.py
+      - name: Conferir systemd com unidade temporária sem rede
+        if: runner.environment == 'github-hosted'
+        run: |
+          set -eu
+          test "$(systemctl show -p LoadState --value stunnel4.service)" = not-found
+          sudo systemd-run --unit=stunnel4 --property=DynamicUser=yes --property=PrivateNetwork=yes --property=NoNewPrivileges=yes /usr/bin/sleep 120
+          sudo python3 -I -B - <<'PY'
+          import runpy
+          a=runpy.run_path('admturbo.py')
+          assert a['estado_servico']('stunnel4')=='ATIVO'
+          a['operar']('stunnel4','restart')
+          assert a['estado_servico']('stunnel4')=='ATIVO'
+          a['operar']('stunnel4','stop')
+          print('APROVADO • SYSTEMD COM UNIDADE SIMULADA')
+          PY

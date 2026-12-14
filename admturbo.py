@@ -7,6 +7,7 @@ import getpass
 import grp
 import hashlib
 import os
+import platform
 from pathlib import Path
 import pwd
 import re
@@ -276,7 +277,7 @@ def operar(unit,acao):
     exigir(unit in OPERAVEIS and acao in ('start','stop','restart'),'AÇÃO NÃO PERMITIDA')
     exigir(estado_servico(unit) in ('ATIVO','PARADO','FALHOU'),'SERVIÇO INDISPONÍVEL')
     executar('/usr/bin/systemctl',acao,unit+'.service')
-    exigir(estado_servico(unit)==('PARADO' if acao=='stop' else 'ATIVO'),'ESTADO FINAL INESPERADO')
+    exigir(estado_servico(unit) in (('PARADO','AUSENTE') if acao=='stop' else ('ATIVO',)),'ESTADO FINAL INESPERADO')
 
 
 def recursos():
