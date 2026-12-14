@@ -5,11 +5,17 @@ import re
 import sys
 from pathlib import Path
 
+BOLD=Path('negrito').exists()
+
 def formatar(buf):
-    buf = re.sub(rb'(?<!/)ADMRufu(?![.\w/])',b'\033[1mADMTURBO 2.0\033[22m',buf)
-    buf = buf.replace(b'IDIOMA / LANGUAGE',b'\033[1mIDIOMA\033[22m')
+    buf = re.sub(rb'(?<!/)ADMRufu(?![.\w/])',b'ADMTURBO 2.0',buf)
+    buf = buf.replace(b'IDIOMA / LANGUAGE',b'IDIOMA')
     for label in (b'VENCIDA:',b'BLOQUEADA:',b'TOTAL:'):
         buf=buf.replace(label,b'  '+label)
+    if BOLD:
+        # Aplique o estilo só após o cálculo da largura pelo executável.
+        buf=re.sub(rb'(\x1b\[[0-9;]*m)',lambda m:m[0]+b'\033[1m',buf)
+        buf=b'\033[1m'+buf
     return buf
 
 if __name__=='__main__':

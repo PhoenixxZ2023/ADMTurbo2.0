@@ -76,7 +76,9 @@ def instalar(out, pacote, bold):
         path = out/name
         path.write_bytes((ROOT/name).read_bytes())
         path.chmod(0o755 if name in ('isRoot','bin/btun','bin/hcr') else 0o644)
-    runpy.run_path(str(ROOT/'traduzir.py'))['build'](out/'locale',bold)
+    runpy.run_path(str(ROOT/'traduzir.py'))['build'](out/'locale',False)
+    if bold:
+        (out/'negrito').touch()
     # O contêiner sem capacidades precisa atravessar as pastas do usuário que fez a instalação.
     for item in out.rglob("*"):
         item.chmod(0o755 if item.is_dir() or item.stat().st_mode & 0o111 else 0o644)

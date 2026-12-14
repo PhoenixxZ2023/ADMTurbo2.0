@@ -31,6 +31,8 @@ def conferir():
                 if phase==0 and len(raw)>100000:
                     raw=raw[-9000:]
                 screen=re.sub(rb'\x1b\[[0-9;?]*[a-zA-Z]',b'',raw).decode(errors='replace')
+                if 'length_error' in screen or 'Aborted' in screen:
+                    raise RuntimeError('FALHA NO MÓDULO')
                 if phase==0 and 'ESCOLHA UMA OPÇÃO' in screen:
                     assert 'GERENCIAR CONTAS' in screen and 'ADMTURBO 2.0' in screen
                     assert 'IDIOMA / LANGUAGE' not in screen
