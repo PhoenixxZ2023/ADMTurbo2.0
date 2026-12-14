@@ -1,0 +1,36 @@
+name: Distribuir o lote legado verificado
+on:
+  push:
+    branches: [entrega/admturbo-2-1-1]
+permissions: {}
+jobs:
+  publicar:
+    if: github.event.created && github.repository == 'PhoenixxZ2023/ADMTurbo2.0'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          bash install.sh --empacotar "$RUNNER_TEMP/lote"
+          grep -vE '  (install|apiAccess/apiAccess)$' SHA256SUMS > "$RUNNER_TEMP/lote/BINARIOS.sha256"
+          cd "$RUNNER_TEMP/lote"
+          test "$(wc -l < BINARIOS.sha256)" = 66
+          sha256sum -c SHA256SUMS
+          mkdir conferir
+          cd conferir
+          unzip -q ../ADMTurbo2.0-linux-amd64.zip
+          test "$(find . -type f | wc -l)" = 66
+          sha256sum --quiet -c ../BINARIOS.sha256
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/lote"
+          gh release create adm-legado-amd64-v1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "ADMTurbo • Acervo legado Linux AMD64" \
+            --notes "66 arquivos para reprodução isolada. Exclui o instalador original e apiAccess. Código-fonte incompleto. Não execute como root. Consulte AUDITORIA.md." \
+            ADMTurbo2.0-linux-amd64.zip SHA256SUMS BINARIOS.sha256
