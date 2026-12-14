@@ -37,3 +37,9 @@ Os números de linha e caminhos abaixo referem-se à versão original. Textos em
 ## PRÓXIMA VALIDAÇÃO
 
 Conferir primeiro a origem dos executáveis e suas licenças. Em ambiente descartável, validar menu e seletor de idioma pelo terminal, medir alterações de arquivos e serviços e verificar a recuperação do acesso SSH. Só então testar módulos individualmente e planejar a migração de instalações existentes.
+
+## ADENDO • INSTALAÇÃO ISOLADA
+
+A revisão posterior acrescenta a montagem em pasta nova e um visualizador Docker isolado. O instalador confere o próprio manifesto contra uma referência SHA-256 e os 66 binários selecionados contra o manifesto. O executável install e apiAccess/apiAccess ficam fora do pacote, assim como a ativação automática de serviços e o mecanismo de licenciamento. A procedência dos ELF permanece uma pendência. Os hashes não substituem uma assinatura do fornecedor.
+
+O teste inicial no [Ubuntu 22.04](https://github.com/PhoenixxZ2023/ADMTurbo2.0/actions/runs/49335042049) confirmou o menu original em português. Alguns textos fixos permaneceram na primeira tela. O visualizador trata o título e o rótulo de idioma durante a apresentação. Os contadores não têm dados reais na sessão descartável. A validação visual não cobre todos os módulos nem permite concluir que as funções administrativas sejam seguras em produção.

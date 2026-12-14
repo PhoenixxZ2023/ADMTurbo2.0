@@ -14,7 +14,7 @@ def conferir():
         os.close(slave)
         raw=b''
         phase=0
-        until=time.monotonic()+200
+        until=time.monotonic()+95
         try:
             while time.monotonic()<until and len(raw)<1500000:
                 if not select.select([master],[],[],1)[0]:
@@ -48,7 +48,7 @@ def conferir():
             for row in data.splitlines()[-85:]:
                 print('TELA |', ''.join(c for c in row if c.isprintable())[:125])
             print('ETAPA',phase)
-        assert phase==3 and p.wait(timeout=10)==0
+        assert phase==3 and p.wait(timeout=10)==0, p.returncode
 
 if __name__=='__main__':
     conferir()
