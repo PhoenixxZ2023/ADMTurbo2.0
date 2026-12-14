@@ -40,7 +40,7 @@ Gerar o pacote não cria uma Release pública e não altera o histórico do Git.
 
 ## IDIOMA E TESTES
 
-O negrito ANSI é padrão. Para gerar só os catálogos, use uma das opções abaixo em uma cópia sem a pasta locale/pt_BR.
+O visualizador aplica o negrito depois de calcular a largura das colunas. N/D indica que o contêiner não consegue consultar os serviços da VPS. A geração avulsa usa negrito ANSI por padrão. Para gerar só os catálogos, use uma das opções abaixo em uma cópia sem a pasta locale/pt_BR.
 
 ```bash
 bash install.sh --idioma

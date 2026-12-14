@@ -39,6 +39,9 @@ def conferir():
                     os.write(master,b'2\n')
                     phase=1
                 elif phase==1 and 'GERENCIADOR DE PROTOCOLOS' in screen and 'VOLTAR' in screen:
+                    assert 'HCR CUSTOM' in screen and 'BHTTP TUNNEL' in screen
+                    assert 'ATOKEN E HASH' in screen and 'N/D' in screen
+                    assert 'Failed to connect to bus' not in screen
                     os.write(master,b'0\n')
                     phase=2
                 elif phase==2 and screen.count('GERENCIAR CONTAS')>=2:
