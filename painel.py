@@ -88,6 +88,36 @@ def instalar(out, pacote, bold):
         '  '+str(p.relative_to(out))+'\n' for p in files))
 
 
+def baixar():
+    import urllib.request
+    from urllib.parse import urlsplit
+    from http.client import HTTPException
+    class Github(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            url=urlsplit(newurl)
+            if url.scheme!='https' or url.hostname not in (
+                    'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'):
+                raise ValueError('ORIGEM RECUSADA')
+            return super().redirect_request(req,fp,code,msg,headers,newurl)
+    base='https://github.com/PhoenixxZ2023/ADMTurbo2.0/releases/download/adm-legado-amd64-v1/'
+    esperado='984d5ea5c84b59b67738b5110e99abd8c41df1c675f91dc830ab9e0004a58143'
+    with tempfile.TemporaryFile() as f:
+        h=hashlib.sha256()
+        try:
+            with urllib.request.build_opener(Github()).open(base+ARQUIVO,timeout=90) as r:
+                while bloco:=r.read(1024*1024):
+                    if f.tell()+len(bloco)>130*1024*1024:
+                        raise ValueError('ZIP GRANDE DEMAIS')
+                    h.update(bloco)
+                    f.write(bloco)
+        except HTTPException as exc:
+            raise ValueError('DOWNLOAD INCOMPLETO') from exc
+        if h.hexdigest()!=esperado:
+            raise ValueError('SHA-256 DA RELEASE DIVERGENTE')
+        f.seek(0)
+        yield f
+
+
 def preparar(dest, pacote=None, bold=True, release=False):
     dest = Path(dest).absolute()
     if os.path.lexists(dest):
@@ -112,10 +142,16 @@ if __name__ == '__main__':
     p.add_argument('destino',type=Path)
     p.add_argument('--sem-negrito',action='store_true')
     group=p.add_mutually_exclusive_group()
+    group.add_argument('--baixar',action='store_true')
     group.add_argument('--pacote',type=Path)
     group.add_argument('--empacotar',action='store_true')
     args=p.parse_args()
     try:
-        preparar(args.destino,args.pacote,not args.sem_negrito,args.empacotar)
+        if args.baixar:
+            from contextlib import contextmanager
+            with contextmanager(baixar)() as f:
+                preparar(args.destino,f,not args.sem_negrito)
+        else:
+            preparar(args.destino,args.pacote,not args.sem_negrito,args.empacotar)
     except (ValueError,OSError,zipfile.BadZipFile) as exc:
         p.exit(1,f'FALHA • {exc}\n')
