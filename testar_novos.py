@@ -28,7 +28,6 @@ def testar_trafego(nome,porta):
                  'vnext':[{'address':'127.0.0.1','port':porta,'users':[user]}]}}]}
         args=['run','-c','cliente.json','-format','json']
     if nome=='xray':
-        cliente['log']={'loglevel':'debug'}
         cliente['inbounds']=[{'listen':'127.0.0.1','port':21992,'protocol':'socks','settings':{'auth':'noauth'}}]
     a['gravar'](pasta/'teste',json.dumps(cliente).encode())
     unit='ensaio-'+nome
@@ -37,6 +36,16 @@ def testar_trafego(nome,porta):
                     '-p','NoNewPrivileges=yes','-p','IPAddressDeny=any','-p','IPAddressAllow=localhost',
                     '-p',f'LoadCredential={args[2]}:{pasta}/teste',
                     *params,'/usr/bin/env','-C',f'/run/credentials/{unit}.service',str(a['LIB']/nome),*args],check=True)
+        if nome=='xray':
+            # O destino de saída do VLESS deve ser público. Preserva as regras do Xray.
+            url=('https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/'
+                 '34b390197122f24308857cd8b9c4302427216db7/admturbo.py')
+            recebido=subprocess.check_output(['curl','-q','-fsS','--retry','3',
+                      '--retry-connrefused','--max-time','25','--noproxy','',
+                      '--socks5-hostname','127.0.0.1:21992',url],env=a['AMBIENTE'],timeout=110)
+            assert a['sha'](recebido)=='9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2'
+            print('APROVADO • XRAY VLESS, HTTPS E SHA-256 DO ARQUIVO PÚBLICO')
+            return
         for k in range(50):
             try:
                 s=socket.create_connection(('127.0.0.1',21992),timeout=6)
@@ -46,11 +55,6 @@ def testar_trafego(nome,porta):
         else:
             raise RuntimeError('CLIENTE NÃO INICIOU')
         with s:
-            if nome=='xray':
-                s.sendall(b'\x05\x01\x00')
-                assert s.recv(2,socket.MSG_WAITALL)==b'\x05\x00'
-                s.sendall(b'\x05\x01\x00\x01\x7f\x00\x00\x01\x55\xe7')
-                assert s.recv(10,socket.MSG_WAITALL)[:2]==b'\x05\x00'
             s.sendall(b'ADMTURBO')
             with dest.accept()[0] as peer:
                 peer.settimeout(5)

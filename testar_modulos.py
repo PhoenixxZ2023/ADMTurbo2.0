@@ -102,3 +102,29 @@ with patch('platform.machine',return_value='x86_64'),patch('urllib.request.build
     else:
         raise AssertionError('ACEITOU CONTEÚDO ADULTERADO')
 print('APROVADO • PORTAS, DOMÍNIO, CANCELAMENTO E INTEGRIDADE')
+
+with patch.object(a,'oferecer_novo') as oferecer:
+    for numero,alvo in [(3,'socksPY'),(7,'udp-custom'),(8,'udp-hysteria'),(12,'checkuser')]:
+        a.oferecer(numero)
+        oferecer.assert_called_with(alvo)
+    for opcao,alvo in [('1','v2ray'),('2','xray')]:
+        with patch.object(a,'escolher',return_value=opcao):
+            a.oferecer(15)
+        oferecer.assert_called_with(alvo)
+    for servidor,segundo,opcao in [('v2ray','xray','92'),('xray','v2ray','91')]:
+        grupos={i:{} for i in range(1,20)}
+        grupos[15]={servidor:'ATIVO'}
+        with patch.object(a,'inventario',return_value=(grupos,True)),patch('builtins.input',side_effect=['15',opcao,'','0']),contextlib.redirect_stdout(io.StringIO()):
+            a.servicos()
+        oferecer.assert_called_with(segundo)
+    assert oferecer.call_count==8
+for nome in ('socksPY','checkuser'):
+    compile(a.programa(nome),nome,'exec')
+for nome,porta in [('ssh',1080),('socksPY',22),('v2ray',65536),('checkuser',True)]:
+    try:
+        a.instalar_novo(nome,porta)
+    except a.Falha as e:
+        assert 'PORTA INVÁLIDA' in str(e)
+    else:
+        raise AssertionError(nome)
+print('APROVADO • SEIS INSTALADORES E COEXISTÊNCIA DOS DOIS NÚCLEOS')

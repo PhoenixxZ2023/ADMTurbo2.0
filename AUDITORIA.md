@@ -65,3 +65,13 @@ A seleção, o cancelamento e as ações são testados com respostas simuladas d
 A [distribuição autorizada do acervo](https://github.com/PhoenixxZ2023/ADMTurbo2.0/releases/tag/adm-legado-amd64-v1) contém 66 arquivos. O instalador compilado e a API de licenciamento estão excluídos. O download confere o hash do ZIP e o de cada item. Isso não substitui uma auditoria do código-fonte ausente.
 
 O administrador oferece seis pacotes do Ubuntu mediante confirmação do plano do APT. A política local pode ativar serviços e abrir portas. Quatro unidades adicionais usam binários do TurboScript com hash fixo, usuário dinâmico, limites de recursos, endereço local e início manual. A chave privada do SlowDNS é entregue pelo systemd. A remoção do comando preserva as unidades e os pacotes. Os nove módulos restantes requerem unidades externas. Os testes de escuta local não cobrem uma sessão Android, autenticação completa ou desempenho em rede externa.
+
+## ADMINISTRADOR 2.1.2 • SERVIÇOS LOCAIS
+
+SOCKS Python limita o destino à porta SSH selecionada em loopback. CheckUser exige token, consulta apenas registros gerenciados e usa uma cópia de metadados para evitar acesso ao shadow. A contagem de processos é aproximada. A sincronização com alterações feitas fora do administrador é manual.
+
+As versões fixadas são V2Ray v5.53.0, Xray v26.11.9 e Hysteria v2.14.0. Os arquivos de distribuição são verificados por SHA-256 e somente o programa selecionado é instalado. Os perfis VMess e VLESS locais usam TCP sem TLS. O certificado do Hysteria é local e exige renovação antes de completar um ano.
+
+O UDP Custom usa o executável AMD64 incorporado ao gerenciador legado, com verificação do ZIP e do conteúdo extraído. O serviço roda sob usuário dinâmico, restrito ao endereço local. O instalador não executa o gerenciador antigo, não acessa o shadow para este protocolo e não configura NAT. O código-fonte desse executável não foi disponibilizado. A escuta não comprova autenticação nem compatibilidade com aplicativos externos. Evite expor esse serviço.
+
+As credenciais das unidades ficam em diretórios privados do administrador. Os instaladores não substituem arquivos ou serviços existentes. Remover o comando administrativo preserva serviços, configurações e credenciais. A restauração do comando não desfaz as instalações opcionais.
