@@ -1,0 +1,56 @@
+name: Validar instaladores
+on:
+  push:
+    branches: [entrega/admturbo-2-1-1]
+    paths: [admturbo.py, painel.py, testar_instalacao.py, .github/workflows/instaladores.yml]
+permissions:
+  contents: read
+jobs:
+  instalar:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /testar_instalacao.py
+            /painel.py
+            /traduzir.py
+            /pt_BR.json
+            /locale/en/
+            /SHA256SUMS
+            /install.sh
+            /bin/btun
+            /bin/hcr
+            /isRoot
+            /sshGo/config.json
+            /etc
+            /banner
+            /lang.ini
+            /tela.py
+      - name: Conferir a Release pública em uma cópia sem executáveis
+        if: runner.arch == 'X64'
+        run: |
+          bash install.sh --instalar "$RUNNER_TEMP/baixado" --baixar
+          cd "$RUNNER_TEMP/baixado"
+          sha256sum -c --quiet SHA256SUMS
+      - name: Validar os pacotes no Ubuntu 22.04
+        if: always() && !cancelled()
+        run: |
+          docker build -t adm-apt -f - . <<'DOCKER'
+          FROM ubuntu:22.04
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && apt-get install -y --no-install-recommends python3 passwd ca-certificates && touch /descartavel && mkdir -p /run/sshd
+          COPY admturbo.py testar_instalacao.py /work/
+          WORKDIR /work
+          RUN python3 -I -B -u testar_instalacao.py apt
+          DOCKER
+      - name: Testar as unidades locais em máquina descartável
+        if: always() && !cancelled() && runner.environment == 'github-hosted'
+        run: sudo env ADM_CI=descartavel python3 -I -B -u testar_instalacao.py local

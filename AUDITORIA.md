@@ -59,3 +59,9 @@ O administrador cria contas Linux sem shell, com grupo privado, validade em UTC 
 A numeração original de 01 a 19 passa a selecionar serviços compatíveis do systemd na VPS. As instâncias são descobertas sem executar os gerenciadores legados. Foram acrescentados filtros para perfis e portas, bloqueio de aliases que apontam para outro módulo, conferência do executável de btun.service e recarga do SSH condicionada à validação prévia. O administrador não reconfigura o SSH ou o firewall automaticamente. O estado de uma unidade não demonstra funcionamento do protocolo.
 
 A seleção, o cancelamento e as ações são testados com respostas simuladas do systemd. O teste de integração usa unidades temporárias sem rede e não inicia os servidores reais de protocolos. A instalação de serviços ausentes, a validação do tráfego e a segurança dos pacotes de terceiros continuam fora do pacote administrativo.
+
+## ADMINISTRADOR 2.1.1 • INSTALAÇÕES OPCIONAIS
+
+A [distribuição autorizada do acervo](https://github.com/PhoenixxZ2023/ADMTurbo2.0/releases/tag/adm-legado-amd64-v1) contém 66 arquivos. O instalador compilado e a API de licenciamento estão excluídos. O download confere o hash do ZIP e o de cada item. Isso não substitui uma auditoria do código-fonte ausente.
+
+O administrador oferece seis pacotes do Ubuntu mediante confirmação do plano do APT. A política local pode ativar serviços e abrir portas. Quatro unidades adicionais usam binários do TurboScript com hash fixo, usuário dinâmico, limites de recursos, endereço local e início manual. A chave privada do SlowDNS é entregue pelo systemd. A remoção do comando preserva as unidades e os pacotes. Os nove módulos restantes requerem unidades externas. Os testes de escuta local não cobrem uma sessão Android, autenticação completa ou desempenho em rede externa.

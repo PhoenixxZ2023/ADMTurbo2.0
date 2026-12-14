@@ -1,4 +1,4 @@
-# ADMTURBO 2.1.0
+# ADMTURBO 2.1.1
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -15,8 +15,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/843a04ae1083bb487c88a4790cf9485cd57e14a8/admturbo.py"
-  printf '%s  %s\n' '9eb95dd333c9004c2c86b22be32d7537ed4934840bb2e9b3d4584c33a5244e04' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/ede713fb103d8f653baea91eef320737964c3c17/admturbo.py"
+  printf '%s  %s\n' 'd1b898e1cb23ebfe6f5928c4ae68b56fb94a6913fdd338541eb256feb0e0a388' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -28,8 +28,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/843a04ae1083bb487c88a4790cf9485cd57e14a8/admturbo.py"
-  printf '%s  %s\n' '9eb95dd333c9004c2c86b22be32d7537ed4934840bb2e9b3d4584c33a5244e04' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/ede713fb103d8f653baea91eef320737964c3c17/admturbo.py"
+  printf '%s  %s\n' 'd1b898e1cb23ebfe6f5928c4ae68b56fb94a6913fdd338541eb256feb0e0a388' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -67,7 +67,29 @@ Se o diretório de administração estiver fora do PATH, use `/usr/local/sbin/ad
 
 ## CONEXÕES E PROTOCOLOS
 
-A opção **02** usa a numeração do menu original. Execute `admturbo --modulos` para consultar todos os itens sem fazer alterações. O painel procura serviços instalados do systemd, incluindo instâncias em execução, unidades desativadas e perfis locais. A integração não instala servidores de rede nem importa configurações da suíte anterior.
+A opção **02** usa a numeração do menu original. Execute `admturbo --modulos` para consultar todos os itens sem fazer alterações. O painel procura serviços instalados do systemd, incluindo instâncias em execução, unidades desativadas e perfis locais. O administrador não importa configurações da suíte anterior.
+
+### INSTALAR UM MÓDULO
+
+Na opção **02**, escolha um módulo ausente. Também é possível selecionar diretamente pelo número. Por exemplo, para instalar o BadVPN, use o comando abaixo.
+
+```bash
+admturbo --instalar-modulo 09
+```
+
+**S confirma. Enter cancela a confirmação.** Nos campos de porta, Enter aceita o valor entre colchetes.
+
+| Instalação | Módulos | Comportamento |
+|---|---|---|
+| Ubuntu via APT | 01 OpenSSH, 02 Dropbear, 04 Stunnel, 10 Squid, 11 OpenVPN e 17 ferramentas WireGuard | Exibe o plano e recusa remoções ou atualizações previstas. Use índices atualizados. Pacotes instalados são preservados. |
+| Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | Usa a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. HCR requer AMD64. Os demais aceitam AMD64 e ARM64. |
+| Serviço preexistente | 03, 06, 07, 08, 12, 13, 14, 15 e 16 | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses nove módulos. |
+
+**ANTES DE CONFIRMAR O APT** — Os pacotes podem abrir portas, iniciar serviços e habilitar a inicialização automática conforme a política do Ubuntu. Confira o console de recuperação e os conflitos de porta, especialmente entre Dropbear e OpenSSH. A instalação de um pacote não gera perfis OpenVPN ou WireGuard, certificados Stunnel ou regras de firewall.
+
+**SERVIÇOS LOCAIS** — Os quatro serviços usam somente 127.0.0.1. Abra a opção 02 novamente e escolha INICIAR. Não há exposição pública nem início automático no boot por essas unidades. Informe a porta SSH correta para SlowDNS, HCR e BHTTP. Para SlowDNS, informe também um domínio sob seu controle. A chave privada permanece em /var/lib/admturbo/slowdns.key. Consulte somente a pública com `admturbo --chave-publica-dns`. Requer OpenSSL e systemd com LoadCredential. O painel preserva arquivos existentes em /usr/local/lib/admturbo e /etc/systemd/system.
+
+### UNIDADES RECONHECIDAS
 
 | Nº | Módulo | Nomes consultados antes de .service |
 |---|---|---|
@@ -93,17 +115,17 @@ A opção **02** usa a numeração do menu original. Execute `admturbo --modulos
 
 **SSH** — A opção 01 permite consultar a configuração global com sshd -T, validar a sintaxe com sshd -t e recarregar o serviço ativo após uma nova validação. Não permite parar ou reiniciar o SSH. Uma configuração válida ainda pode impedir futuros logins. Mantenha uma sessão de recuperação antes de confirmar.
 
-**OUTROS MÓDULOS** — Em unidades compatíveis, escolha detalhes, iniciar, parar ou reiniciar. Ações que alteram o serviço exigem confirmação com S. Enter cancela. Confira a unidade antes de confirmar, especialmente se o acesso remoto depender dela. O painel não altera a inicialização automática.
+**OUTROS MÓDULOS** — Em unidades compatíveis, escolha detalhes, iniciar, parar ou reiniciar. Ações que alteram o serviço exigem confirmação com S. Enter cancela. Confira a unidade antes de confirmar, especialmente se o acesso remoto depender dela. O controle de uma unidade já instalada preserva a inicialização automática.
 
 Na opção 15, V2Ray e Xray podem ter perfis independentes. A opção 19 só aceita controlar btun.service se o executável declarado for bilola-server. O BTUN com PAM de outros projetos é diferente. Um nome de unidade compatível não comprova a origem do software.
 
-**ESTADO** — N/D indica que a consulta ao systemd falhou ou está indisponível. AUSENTE indica que nenhuma unidade compatível foi detectada. O estado ativo não valida tráfego, credenciais ou acesso externo. A instalação não modifica APT, firewall ou login.
+**ESTADO** — N/D indica que a consulta ao systemd falhou ou está indisponível. AUSENTE indica que nenhuma unidade compatível foi detectada. O estado ativo não valida tráfego, credenciais ou acesso externo. A instalação do comando admturbo é independente dos instaladores opcionais.
 
 ## MANUTENÇÃO
 
 - `admturbo --diagnostico` consulta o sistema e os serviços sem iniciar alterações.
 - Para atualizar, use o comando da versão desejada. Repetir a mesma instalação não substitui a cópia anterior.
 - `admturbo --restaurar` troca a versão instalada pela anterior. A operação não reverte mudanças em contas ou serviços.
-- `admturbo --remover` pede confirmação. Preserva as contas Linux e a pasta `/var/lib/admturbo`, que contém identificadores e cópias das versões. Nenhuma senha é gravada nessa pasta.
+- `admturbo --remover` pede confirmação. Preserva os módulos, as contas Linux e a pasta `/var/lib/admturbo`, que contém identificadores e cópias das versões. Nenhuma senha é gravada nessa pasta.
 
 A integridade local compara os arquivos com cópias no servidor. Para validar a origem, use o SHA-256 de uma referência independente e confiável. O pacote administrativo não redistribui os binários legados.
