@@ -1,0 +1,109 @@
+name: Conferir tradução e scripts
+on:
+  push:
+    branches: [revisao/pt-br-auditoria]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Gerar locale em pasta temporária
+        run: |
+          mkdir -p "$RUNNER_TEMP/loc"
+          localedef --no-archive -i pt_BR -f UTF-8 "$RUNNER_TEMP/loc/pt_BR.utf8"
+      - name: Testar sem instalar ou iniciar a suíte
+        run: |
+          export LOCPATH="$RUNNER_TEMP/loc"
+          bash install.sh --verificar
+          python3 -I -B testar_scripts.py
+          python3 -I -B testar_painel.py
+          bash install.sh --idioma
+          test "$(find locale/pt_BR -name '*.mo' | wc -l)" = 40
+          if command -v msgfmt >/dev/null; then
+            for po in locale/pt_BR/LC_MESSAGES/*.po; do msgfmt "$po" -o /dev/null; done
+          fi
+      - name: Instalar e conferir a navegação no painel isolado
+        run: |
+          bash install.sh --instalar "$RUNNER_TEMP/painel"
+          timeout -k 5 140 python3 -I -B -u testar_menu.py
+  administrativo:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /install.sh
+            /testar_servidor.py
+      - name: Testar contas reais e instalação em ambiente descartável
+        run: |
+          docker build -t adm-servidor - <<'DOCKER'
+          FROM ubuntu:22.04
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 passwd && touch /descartavel
+          DOCKER
+          docker run --rm --network none --security-opt=no-new-privileges \
+            -v "$PWD/admturbo.py:/work/admturbo.py:ro" \
+            -v "$PWD/install.sh:/work/install.sh:ro" \
+            -v "$PWD/testar_servidor.py:/work/testar_servidor.py:ro" \
+            adm-servidor python3 -I -B -u /work/testar_servidor.py
+      - name: Conferir systemd com unidade temporária sem rede
+        if: runner.environment == 'github-hosted'
+        run: |
+          set -eu
+          test "$(systemctl show -p LoadState --value stunnel4.service)" = not-found
+          sudo systemd-run --unit=stunnel4 --property=DynamicUser=yes --property=PrivateNetwork=yes --property=NoNewPrivileges=yes /usr/bin/sleep 120
+          sudo python3 -I -B - <<'PY'
+          import runpy
+          a=runpy.run_path('admturbo.py')
+          assert a['estado_servico']('stunnel4')=='ATIVO'
+          a['operar']('stunnel4','restart')
+          assert a['estado_servico']('stunnel4')=='ATIVO'
+          a['operar']('stunnel4','stop')
+          print('APROVADO • SYSTEMD COM UNIDADE SIMULADA')
+          PY
+  distribuicao:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /empacotar_admin.py
+            /README.md
+            /SERVIDOR.md
+            /AUDITORIA.md
+      - name: Validar o pacote e os dois links do instalador
+        run: |
+          python3 -I -B empacotar_admin.py
+          unzip -q ADMTurbo-2.0.0-Servidor.zip
+          (cd ADMTurbo-2.0.0-Servidor && sha256sum -c SHA256SUMS)
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import re,subprocess,hashlib
+          doc=Path('SERVIDOR.md').read_text()
+          assert Path('README.md').read_text().startswith(doc)
+          links=re.findall(r'https://raw.githubusercontent\.com/PhoenixxZ2023/ADMTurbo2\.0/[0-9a-f]{40}/admturbo\.py',doc)
+          assert len(links)==2 and links[0]==links[1]
+          src=Path('admturbo.py').read_bytes()
+          assert doc.count(hashlib.sha256(src).hexdigest())==2
+          for bloco in re.findall(r'```bash\n(.*?)```',doc,re.S):
+              subprocess.run(['bash','-n'],input=bloco.encode(),check=True)
+          for cmd in [['wget','--tries=3','-qO','-'],['curl','-fsSL','--retry','3']]:
+              assert subprocess.check_output(cmd+[links[0]],timeout=60)==src
+          print('APROVADO • ZIP, WGET, CURL E SHA-256')
+          PY

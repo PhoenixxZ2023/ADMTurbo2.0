@@ -39,7 +39,7 @@ def main():
     with open(PATH, 'wb') as f:
         f.write(new)
     os.chmod(PATH, 0o600)
-    print('autoLic: licencia regenerada para', ip, flush=True)
+    print('\033[1mLICENÇA REGERADA.\033[0m', flush=True)
 
 if __name__ == '__main__':
     main()

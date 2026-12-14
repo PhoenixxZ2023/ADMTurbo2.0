@@ -1,0 +1,69 @@
+ARQUIVO	BYTES	RPATH/RUNPATH	RELATIVO	DEPENDÊNCIAS
+apiAccess/apiAccess	1198672	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libpthread.so.0,libssh.so.4,libcrypt.so.1,libip.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+bin/bilola-server	4907008		False	
+bin/contador	644584		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+bin/cpu	2559208		False	
+bin/hcr-server	1973688		False	
+bin/minePort	22608	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libc.so.6,libMyShell.so,libstdc++.so.6,libgcc_s.so.1
+install	1174024		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+lib/libip.so	1364520		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+lib/libspinner.so	342968		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6,ld-linux-x86-64.so.2
+sbin/ActiveRoot	603392	$ORIGIN	False	libcurl.so.4,libcrypt.so.1,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/BHTTPtunel	9082784	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libc.so.6,libback.so,libbar.so,libcentrarTXT.so,libformato.so,libspinner.so,libmenuList.so,libMyShell.so,libselector.so,libcolor.so,libconfMenu.so,libstdc++.so.6,libgcc_s.so.1
+sbin/DDosManager	6161320	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/HCRCustom	2176624	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libc.so.6,libback.so,libbar.so,libcentrarTXT.so,libformato.so,libspinner.so,libmenuList.so,libMyShell.so,libselector.so,libcolor.so,libconfMenu.so,libstdc++.so.6,libgcc_s.so.1
+sbin/Slowdns	5388480	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/Squid	1003352		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/Stunnel	1652312		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/WgAdmin	1164312		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/aToken	9800880	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/apiMenu	1849944	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/badvpn	1168304	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/banner	664216	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/bbrAdmin	599568	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/botWhatsapp	1237136	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/bottelegram	1164888	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/checkuser	10503608	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/dropBear	631192	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/fail2banManager	626960	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/fileBrowser	17850384	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/firewall	661528	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/libip.so	1364520		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/libspinner.so	342968		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6,ld-linux-x86-64.so.2
+sbin/menu	129240	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libstdc++.so.6,libgcc_s.so.1,libc.so.6,libpthread.so.0,libspinner.so,libback.so,libbar.so,libcentrarTXT.so,libfechaHora.so,libformato.so,libmenuList.so,libMyShell.so,libselector.so,libcolor.so,libconfMenu.so
+sbin/monitor	1376824	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/monitorExp	1319008	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/onlineUser	1983624	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libpthread.so.0,libc.so.6
+sbin/openVPN	652264	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/plugScript	636968	$ORIGIN	False	libcurl.so.4,libzip.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/protocolos	43088	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libc.so.6,libback.so,libbar.so,libformato.so,libcentrarTXT.so,libMyShell.so,libselector.so,libcolor.so,libconfMenu.so,libstdc++.so.6,libgcc_s.so.1
+sbin/socksPY	718696	$ORIGIN	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/speedtest	1009696		False	libcurl.so.4,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/sshGo	7746800	$ORIGIN:/etc/ADMRufu2.0/slib:../../libso	True	libc.so.6,libback.so,libbar.so,libcentrarTXT.so,libformato.so,libspinner.so,libmenuList.so,libMyShell.so,libselector.so,libcolor.so,libconfMenu.so,libstdc++.so.6,libgcc_s.so.1
+sbin/sshManager	992328		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/sslManager	1736992		False	libcurl.so.4,libpthread.so.0,libz.so.1,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/timeZone	970920		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/udp-custom	6157944		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/udp-hysteria	45752976		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/userInfo	1408824		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/userRay	43782848	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libpthread.so.0,libip.so,libspinner.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/userSSH	4233040	$ORIGIN:/etc/ADMRufu2.0/lib	False	libcurl.so.4,libcrypt.so.1,libpthread.so.0,libip.so,libspinner.so,libc.so.6,ld-linux-x86-64.so.2
+sbin/useradd	534136		False	libc.so.6
+sbin/v2rayManager	3897296		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/wgClient	1636160		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+sbin/wsEpro	3032320		False	libcurl.so.4,libpthread.so.0,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libMyShell.so	10400		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libback.so	18624		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libbar.so	10392		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libcentrarTXT.so	10408		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libcolor.so	10200		False	libstdc++.so.6,libc.so.6
+slib/libconfMenu.so	35448	$ORIGIN:../libso:/etc/ADMRufu2.0/lib	True	libidioma.so,libip.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libfechaHora.so	18704		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libformato.so	14560		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libgeturl.so	18736	$ORIGIN	False	libcurl.so.4,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libidioma.so	18784		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libip.so	142992	$ORIGIN	False	libgeturl.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libmenuList.so	14528		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libselector.so	14608		False	libstdc++.so.6,libgcc_s.so.1,libc.so.6
+slib/libspinner.so	39576	$ORIGIN	False	libcolor.so,libstdc++.so.6,libgcc_s.so.1,libc.so.6,ld-linux-x86-64.so.2
+sshGo/sshGo	7539760		False	libstdc++.so.6,libresolv.so.2,libpam.so.0,libpthread.so.0,libgcc_s.so.1,libc.so.6
