@@ -747,7 +747,7 @@ def preparar_novo(nome,porta,ssh,dirpriv):
         cfg={'log':{'loglevel':'warning'},'inbounds':[{'listen':'127.0.0.1','port':porta,
              'protocol':'vless' if x else 'vmess','settings':settings}],
              'outbounds':[{'protocol':'freedom','settings':{}}]}
-        cmd+=f' run -c {conf} -format json'
+        cmd+=f' run -c {conf}.json -format json'
     elif nome=='udp-custom':
         cfg={'listen':addr,'stream_buffer':4194304,'receive_buffer':4194304,
              'auth':{'mode':'passwords','config':[secrets.token_hex(24)]}}
@@ -760,13 +760,15 @@ def preparar_novo(nome,porta,ssh,dirpriv):
         cred=''.join(f'LoadCredential={k}:{dirpriv/k}\n' for k in ('cert','key'))
         cfg={'listen':addr,'tls':{'cert':'cert','key':'key'},
              'auth':{'type':'password','password':secrets.token_hex(32)}}
-        cmd+=' server -c config.yaml --disable-update-check'
+        cmd='/usr/bin/env -C ${CREDENTIALS_DIRECTORY} '+cmd+' server -c config.yaml --disable-update-check'
     else:
         raise Falha('MÓDULO DESCONHECIDO')
     if cfg:
         gravar(dirpriv/'config',(cfg if isinstance(cfg,str) else json.dumps(cfg)).encode())
         key='config.yaml' if nome=='udp-hysteria' else 'config'
-        cred+=f'LoadCredential={key}:{dirpriv}/config\nWorkingDirectory=%d\n'
+        if nome in ('xray','v2ray'):
+            key='config.json'
+        cred+=f'LoadCredential={key}:{dirpriv}/config\n'
     return unidade(nome,cred,cmd)
 
 
