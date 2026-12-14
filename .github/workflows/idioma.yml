@@ -31,3 +31,30 @@ jobs:
         run: |
           bash install.sh --instalar "$RUNNER_TEMP/painel"
           timeout -k 5 140 python3 -I -B -u testar_menu.py
+  administrativo:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /install.sh
+            /testar_servidor.py
+      - name: Testar contas reais e instalação em ambiente descartável
+        run: |
+          docker build -t adm-servidor - <<'DOCKER'
+          FROM ubuntu:22.04
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 passwd && touch /descartavel
+          DOCKER
+          docker run --rm --network none --security-opt=no-new-privileges \
+            -v "$PWD/admturbo.py:/work/admturbo.py:ro" \
+            -v "$PWD/install.sh:/work/install.sh:ro" \
+            -v "$PWD/testar_servidor.py:/work/testar_servidor.py:ro" \
+            adm-servidor python3 -I -B -u /work/testar_servidor.py
