@@ -1,7 +1,7 @@
 name: Conferir tradução e scripts
 on:
   push:
-    branches: [revisao/pt-br-auditoria, integracao/modulos-19]
+    branches: [revisao/pt-br-auditoria, integracao/modulos-19, entrega/admturbo-2-1-1]
 permissions:
   contents: read
 jobs:
@@ -104,8 +104,8 @@ jobs:
       - name: Validar o pacote e os dois links do instalador
         run: |
           python3 -I -B empacotar_admin.py
-          unzip -q ADMTurbo-2.1.0-Servidor.zip
-          (cd ADMTurbo-2.1.0-Servidor && sha256sum -c SHA256SUMS)
+          unzip -q ADMTurbo-2.1.1-Servidor.zip
+          (cd ADMTurbo-2.1.1-Servidor && sha256sum -c SHA256SUMS)
           python3 -I -B - <<'PY'
           from pathlib import Path
           import re,subprocess,hashlib

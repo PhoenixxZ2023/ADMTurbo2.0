@@ -72,3 +72,33 @@ with patch.object(a.Path,'is_dir',return_value=True),patch.object(a.Path,'glob',
         a.servicos()
     assert len(pedidos)==55
 print('APROVADO • 19 MÓDULOS, 55 AÇÕES SIMULADAS, PERFIS E CANCELAMENTO')
+
+for i,(nome,porta) in a.LOCAIS.items():
+    spec=a.definir(i,porta,22,'dns.example.org')
+    assert b'DynamicUser=yes' in spec and b'0.0.0.0' not in spec
+    assert ('127.0.0.1:'+str(porta)).encode() in spec
+    for p in (0,80,-1,65536,'80\nUser=root'):
+        try:
+            a.definir(i,p,22,'dns.example.org')
+        except a.Falha:
+            continue
+        raise AssertionError(p)
+for d in ('','a','a.123','x.abc\nUser=root','-x.com','x..test','a.com %i'):
+    try:
+        a.definir(5,15353,22,d)
+    except a.Falha:
+        continue
+    raise AssertionError(d)
+with patch('builtins.input',return_value=''),patch.object(a,'instalar_local') as local:
+    for i in a.LOCAIS:
+        a.oferecer(i)
+    local.assert_not_called()
+with patch('platform.machine',return_value='x86_64'),patch('urllib.request.build_opener') as op:
+    op.return_value.open.return_value.__enter__.return_value.read.return_value=b'invalido'
+    try:
+        a.obter('hcr-server')
+    except a.Falha as exc:
+        assert 'SHA-256' in str(exc)
+    else:
+        raise AssertionError('ACEITOU CONTEÚDO ADULTERADO')
+print('APROVADO • PORTAS, DOMÍNIO, CANCELAMENTO E INTEGRIDADE')
