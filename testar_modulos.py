@@ -1,0 +1,74 @@
+"""Verifica a seleção e os pedidos enviados ao systemd sem modificar a máquina."""
+import contextlib
+import io
+from pathlib import Path
+import importlib.util
+from unittest.mock import patch
+
+spec=importlib.util.spec_from_file_location('painel',Path(__file__).with_name('admturbo.py'))
+a=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(a)
+amostras=('ssh','dropbear','python.8080','stunnel@tls','slowdns','ws-epro','udp-custom',
+          'udp-hysteria','badvpn-udpgw.7300','squid','openvpn-server@exemplo','checkuser',
+          'aToken','filebrowser','v2ray@perfil','sshGo','wg-quick@wg1','hcr','btun')
+ativos=set(amostras)
+pedidos=[]
+
+
+def simular(*args,**kw):
+    unit=args[-1].removesuffix('.service')
+    assert args[0]=='/usr/bin/systemctl'
+    if args[1]=='list-unit-files':
+        return '\n'.join(u+'.service enabled' for u in amostras+('sshGo','python','nada','v2ray@'))
+    if args[1]=='list-units':
+        return 'xray@perfil2.service loaded active running\npython.8081.service loaded active running'
+    if args[1]=='show':
+        if 'ExecStart' in args:
+            return '{ path=/usr/local/lib/bilola-server ; argv[]=bilola-server ; }'
+        return f'Id={unit}.service\nLoadState=loaded\nActiveState='+('active' if unit in ativos else 'inactive')
+    pedidos.append((unit,args[1]))
+    if args[1]=='stop':
+        ativos.discard(unit)
+    else:
+        ativos.add(unit)
+    return ''
+
+
+def recusa(unit,verb):
+    try:
+        a.operar(unit,verb)
+    except a.Falha:
+        return
+    raise AssertionError((unit,verb))
+
+
+with patch.object(a.Path,'is_dir',return_value=True),patch.object(a.Path,'glob',return_value=[]),patch.object(a,'executar',side_effect=simular):
+    grupos,ok=a.inventario()
+    assert ok and len(grupos)==len(a.MODULOS)==19
+    assert set(grupos[15])=={'v2ray@perfil','xray@perfil2'}
+    assert set(grupos[3])=={'python.8080','python.8081'}
+    for i,unit in enumerate(amostras,1):
+        assert unit in grupos[i] and a.modulo_de(unit)==i
+        if i==1:
+            with patch.object(a,'verificar_ssh',return_value=[]) as validacao:
+                a.operar('ssh','reload')
+                validacao.assert_called_once()
+            with patch.object(a,'verificar_ssh',side_effect=a.Falha('INVÁLIDA')):
+                recusa('ssh','reload')
+            continue
+        for op in ('stop','start','restart'):
+            a.operar(unit,op)
+    for u in ('ssh','sshd','python','python.0','python.65536','python.22.sh','wg-quick@../../x',
+              'v2ray@','crond','ssh@teste','btun;echo','v2ray@a/b','-x',''):
+        recusa(u,'stop')
+    recusa('squid','reload')
+    recusa('stunnel4','enable')
+    with patch.object(a,'executar',return_value='LoadState=loaded\nActiveState=active\nId=btun.service'):
+        recusa('btun','restart')
+    with patch.object(a,'executar',return_value='LoadState=loaded\nActiveState=active\nId=ssh.service'):
+        recusa('squid','stop')
+    assert len(pedidos)==55
+    with patch('builtins.input',side_effect=['15','2','2','','0']),contextlib.redirect_stdout(io.StringIO()):
+        a.servicos()
+    assert len(pedidos)==55
+print('APROVADO • 19 MÓDULOS, 55 AÇÕES SIMULADAS, PERFIS E CANCELAMENTO')

@@ -47,6 +47,7 @@ call(*inst)
 assert not a.ANTERIOR.exists()
 assert 'ADMTURBO' in call(cmd,'--diagnostico')
 assert 'CONTAS LINUX' in call(cmd,entrada='1\n4\n\n0\n8\n')
+assert 'WIREGUARD' in call(cmd,'--modulos')
 assert 'WIREGUARD' in call(cmd,entrada='2\n0\n8\n')
 print('APROVADO • INSTALAÇÃO, REPETIÇÃO, MENUS E CONFLITOS')
 nome='adm_exemplo'
@@ -78,7 +79,7 @@ call('gpasswd','-d',nome,'daemon')
 print('APROVADO • CONTAS, VALIDADE, BLOQUEIO, SENHA E RECUSA DE CONTAS EXTERNAS')
 recusar(a.operar,'ssh','stop')
 recusar(a.operar,'squid','enable')
-with patch.object(a,'estado_servico',side_effect=['PARADO','ATIVO']),patch.object(a,'executar') as run:
+with patch.object(a,'conferir_unidade'),patch.object(a,'estado_servico',side_effect=['PARADO','ATIVO']),patch.object(a,'executar') as run:
     a.operar('squid','start')
     run.assert_called_once_with('/usr/bin/systemctl','start','squid.service')
 new=Path('/tmp/atualizacao.py')
