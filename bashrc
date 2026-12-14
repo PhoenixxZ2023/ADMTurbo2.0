@@ -1,29 +1,3 @@
-if ! loginctl show-user root | grep -q '^Linger=yes'; then
-    loginctl enable-linger root
-fi
-
-if [ ! -d /run/user/0 ]; then
-    mkdir -p /run/user/0
-    chmod 700 /run/user/0
-    chown root:root /run/user/0
-fi
-
-if [ -z "$XDG_RUNTIME_DIR" ]; then
-    export XDG_RUNTIME_DIR=/run/user/0
-fi
-
-#if [[ $(dpkg -l lolcat|grep -w 'ii'|awk '{print $2}'|wc -l) -le 0 ]]; then
-#	echo "[+] instalando lolcat ..."
-#	apt install lolcat -y
-#fi
-
-#if [[ $(dpkg -l figlet|grep -w 'ii'|awk '{print $2}'|wc -l) -le 0 ]]; then
-#	echo "[+] instalando figlet ..."
-#	apt install figlet -y
-#fi
-
-#if [[ $(echo $PATH|grep "/usr/games") = "" ]]; then PATH=$PATH:/usr/games; fi
-
 [[ -e "/etc/reseller" ]] && msj="$(less /etc/reseller)"
 [[ -z "$msj" ]] && msj="@Rufu99"
 
@@ -35,9 +9,9 @@ echo "$baner"
 #echo -e "\n" \
 #"$(figlet -f standard "  ADMRufu2.0")\n" \
 #"        RESELLER : $msj \n\n" \
-#"   Para iniciar ADMRufu escriba:  menu \n\n"|lolcat
+#"   PARA ABRIR O ADMTURBO, DIGITE  menu \n\n"|lolcat
 
-[[ -e /etc/ADMRufu2.0/isRoot ]] && /etc/ADMRufu2.0/isRoot
+[[ -f /etc/ADMRufu2.0/isRoot ]] && bash /etc/ADMRufu2.0/isRoot || return 1
 
 [[ -e /usr/lib/update-notifier/update-motd-reboot-required ]] && /usr/lib/update-notifier/update-motd-reboot-required   #ADMRufu
 
@@ -47,9 +21,9 @@ if [[ -f "/root/.acme.sh/acme.sh" ]]; then
 	alias acme.sh="/root/.acme.sh/acme.sh"
 fi
 
-alias remove-adm='/etc/ADMRufu2.0/install'
+alias remove-adm='echo REMOÇÃO LEGADA SUSPENSA'
 alias menu='/etc/ADMRufu2.0/sbin/menu'
-alias update-adm='/usr/bin/git -C /etc/ADMRufu2.0 pull'
+alias update-adm='echo ATUALIZAÇÃO AUTOMÁTICA SUSPENSA'
 alias monitor='/etc/ADMRufu2.0/sbin/onlineUser'
 alias api='/etc/ADMRufu2.0/sbin/apiMenu'
 alias tgbot='/etc/ADMRufu2.0/sbin/bottelegram'

@@ -1,0 +1,28 @@
+name: Conferir tradução e scripts
+on:
+  push:
+    branches: [revisao/pt-br-auditoria]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Gerar locale em pasta temporária
+        run: |
+          mkdir -p "$RUNNER_TEMP/loc"
+          localedef --no-archive -i pt_BR -f UTF-8 "$RUNNER_TEMP/loc/pt_BR.utf8"
+      - name: Testar sem instalar ou iniciar a suíte
+        run: |
+          export LOCPATH="$RUNNER_TEMP/loc"
+          bash install.sh --verificar
+          python3 -I -B testar_scripts.py
+          bash install.sh --idioma
+          test "$(find locale/pt_BR -name '*.mo' | wc -l)" = 40
+          if command -v msgfmt >/dev/null; then
+            for po in locale/pt_BR/LC_MESSAGES/*.po; do msgfmt "$po" -o /dev/null; done
+          fi

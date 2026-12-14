@@ -1,66 +1,57 @@
 #!/bin/bash
-
-if [[ $# -eq 0 ]]; then
-	echo "Modo de uso"
-	echo ""
-	echo "  -Para activar el protocolo use el comando:"
-	echo ""
-	echo "    -Activar, default puerto 8080 aputa a 22 ssh:"
-	echo "      btun --on"
-	echo ""
-	echo "    -Activar puerto 80, default apunto a 22 ssh"
-	echo "      btun --on --port 80"
-	echo ""
-	echo "    -Activar puerto 80 apuntando a puerto 22 ssh"
-	echo "      btun --on --port 80 --ssh 22"
-	echo ""
-	echo "  -Para desactivar el protocolo:"
-	echo "    btun --off"
-	exit 1
+set -euo pipefail
+fail() { printf '\033[1;31m%s\033[0m\n' "$1" >&2; exit 1; }
+porta() {
+    [[ ${1:-} =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= 65535 )) || fail 'PORTA INVÁLIDA. USE 1 A 65535.'
+}
+if (( $# == 0 )) || [[ $1 == --help ]]; then
+    printf '\033[1m%s\033[0m\n' 'ADMTURBO • BHTTP BILOLA' \
+        'ATIVAR COM PORTAS PERSONALIZADAS' '  btun --on --port 8080 --ssh 22' \
+        'DESATIVAR' '  btun --off' 'A ESCUTA ORIGINAL ABRANGE TODAS AS INTERFACES.'
+    exit 0
 fi
-
-on=false
-off=false
-BHTTP_PORT="8080"
-SSH_PORT="22"
-
-while [[ $# -gt 0 ]]; do
-  case $1 in
-    -s|--ssh)	shift
-    			if [[ $1 =~ ^[0-9]+$ ]]; then
-					SSH_PORT=$1
-					shift
-				fi;;
-    -p|--port)	shift
-    			if [[ $1 =~ ^[0-9]+$ ]]; then
-					BHTTP_PORT=$1
-					shift	
-				fi;;
-    --on)		on=true
-    			shift;;
-    --off)		off=true
-    			shift;;
-    *) exit 1;;
-  esac
+action=''
+BHTTP_PORT=8080
+SSH_PORT=22
+while (( $# )); do
+    case $1 in
+        --on|--off)
+            [[ -z $action ]] || fail 'ESCOLHA APENAS UMA AÇÃO.'
+            action=$1
+            shift ;;
+        -s|--ssh) porta "${2:-}"; SSH_PORT=$2; shift 2 ;;
+        -p|--port) porta "${2:-}"; BHTTP_PORT=$2; shift 2 ;;
+        *) fail 'OPÇÃO DESCONHECIDA.' ;;
+    esac
 done
-
-serv="/etc/systemd/system/btun.service"
-bin="/usr/local/lib/bilola-server"
-
-if $on; then
-
-	if [[ ! -f $sev ]]; then
-		systemctl disable --now btun
-		rm -rf $serv
-		systemctl daemon-reload
-	fi
-	
-	cp -f /etc/ADMRufu2.0/bin/bilola-server $bin
-	chmod +x $bin
-
-cat >/etc/systemd/system/btun.service <<EOF
+[[ -n $action ]] || fail 'INFORME --on OU --off.'
+[[ $BHTTP_PORT != "$SSH_PORT" ]] || fail 'ESCOLHA PORTAS DIFERENTES.'
+[[ $EUID == 0 ]] || fail 'ACESSO ROOT NECESSÁRIO.'
+serv=/etc/systemd/system/btun.service
+bin=/usr/local/lib/bilola-server
+src=/etc/ADMRufu2.0/bin/bilola-server
+marker='# ADMTurbo2.0 • btun'
+[[ ! -L $serv && ! -L $bin ]] || fail 'LINK SIMBÓLICO RECUSADO.'
+if [[ $action == --off ]]; then
+    [[ -f $serv && $(head -n 1 "$serv") == "$marker" ]] || fail 'SERVIÇO EXTERNO OU LEGADO PRESERVADO.'
+    systemctl disable --now btun.service
+    rm -- "$serv"
+    systemctl daemon-reload
+    if [[ -f $bin && -f $src ]] && cmp -s "$src" "$bin"; then rm -- "$bin"; fi
+    exit 0
+fi
+[[ ! -e $serv && ! -e $bin ]] || fail 'INSTALAÇÃO EXISTENTE PRESERVADA.'
+[[ $(systemctl show -p LoadState --value btun.service) == not-found ]] || fail 'UNIDADE EXISTENTE OU SYSTEMD INDISPONÍVEL.'
+[[ -f $src && ! -L $src ]] || fail 'BINÁRIO LOCAL AUSENTE.'
+printf '%s  %s\n' 'e7315241cca11acc2c483604f94ea80905248fc5a751954eec67497cb7f7e82b' "$src" | sha256sum -c - || fail 'BINÁRIO DIVERGENTE.'
+set -C
+umask 022
+cat "$src" > "$bin"
+chmod 755 "$bin"
+cat > "$serv" <<EOF
+$marker
 [Unit]
-Description=Bilola BHTTP Go server
+Description=SERVIDOR BHTTP BILOLA
 After=network-online.target ssh.service
 Wants=network-online.target
 
@@ -76,18 +67,5 @@ NoNewPrivileges=true
 [Install]
 WantedBy=multi-user.target
 EOF
-
 systemctl daemon-reload
-systemctl enable --now btun
-
-fi
-
-if $off; then
-	systemctl disable --now btun
-	rm -rf $serv
-	systemctl daemon-reload
-
-	rm -rf $bin
-fi
-
-exit 0
+systemctl enable --now btun.service

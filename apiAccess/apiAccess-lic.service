@@ -1,5 +1,5 @@
 [Unit]
-Description=Mantenimiento apiAccess (unit + licencia auto por IP)
+Description=MANUTENÇÃO APIACCESS E LICENÇA POR IP
 
 [Service]
 Type=oneshot

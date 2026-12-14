@@ -1,5 +1,3 @@
-# Lista de APT sources.list
+# LISTAS HISTÓRICAS DO APT
 
-Ubuntu 14, 16, 18.04, 20.04, 20.10, 21.04, 21.10, 22.04
-
-Debian 8, 9, 10, 11
+Arquivos originais do Debian e Ubuntu. Não substitua as fontes de pacotes da sua VPS por estas listas.

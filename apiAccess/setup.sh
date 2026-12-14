@@ -13,7 +13,7 @@ DIR=$SUITE/apiAccess
 SRC=$(dirname "$(readlink -f "$0")")
 CHG=0
 
-echo "[+] apiAccess: mantenimiento (unit + licencia)"
+printf '\033[1m%s\033[0m\n' "[+] APIACCESS • MANUTENÇÃO DO SERVIÇO E DA LICENÇA"
 
 mkdir -p "$DIR"
 
@@ -27,7 +27,7 @@ fi
 # 2) units: solo se reescriben si difieren (evita restarts inutiles)
 cat > "$DIR/.apiAccess.service" <<'UNIT'
 [Unit]
-Description=apiAccess Service by @Rufu99
+Description=SERVIÇO APIACCESS DE @Rufu99
 After=network.target nss-lookup.target
 StartLimitIntervalSec=0
 
@@ -52,7 +52,7 @@ rm -f "$DIR/.apiAccess.service"
 
 cat > "$DIR/.apiAccess-lic.service" <<'UNIT'
 [Unit]
-Description=Mantenimiento apiAccess (unit + licencia auto por IP)
+Description=MANUTENÇÃO APIACCESS E LICENÇA POR IP
 
 [Service]
 Type=oneshot
@@ -67,7 +67,7 @@ rm -f "$DIR/.apiAccess-lic.service"
 
 cat > "$DIR/.apiAccess-lic.timer" <<'UNIT'
 [Unit]
-Description=Ejecuta setup apiAccess (licencia auto) al boot y cada 1 dia
+Description=EXECUTAR CONFIGURAÇÃO APIACCESS AO INICIAR E DIARIAMENTE
 
 [Timer]
 OnBootSec=10min
@@ -101,9 +101,9 @@ if [ "$CHG" != 0 ]; then
     systemctl start apiAccess-lic.timer || :
     systemctl restart apiAccess-lic.service || :
     systemctl restart apiAccess.service || :
-    echo "[+] apiAccess: reconstruido (unit/licencia actualizadas)"
+    printf '\033[1m%s\033[0m\n' "[+] APIACCESS • SERVIÇO OU LICENÇA ATUALIZADOS"
 else
     systemctl start apiAccess-lic.timer || :
-    echo "[+] apiAccess: sin cambios (ya ok)"
+    printf '\033[1m%s\033[0m\n' "[+] APIACCESS • SEM ALTERAÇÕES"
 fi
 exit 0

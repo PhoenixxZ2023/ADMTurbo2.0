@@ -1,5 +1,5 @@
 [Unit]
-Description=Ejecuta setup apiAccess (licencia auto) al boot y cada 1 dia
+Description=EXECUTAR CONFIGURAÇÃO APIACCESS AO INICIAR E DIARIAMENTE
 
 [Timer]
 OnBootSec=10min
