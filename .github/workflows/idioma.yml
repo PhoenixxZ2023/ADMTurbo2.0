@@ -26,3 +26,29 @@ jobs:
           if command -v msgfmt >/dev/null; then
             for po in locale/pt_BR/LC_MESSAGES/*.po; do msgfmt "$po" -o /dev/null; done
           fi
+      - name: Preparar ambiente isolado do menu original
+        run: |
+          docker build -t visual-adm - <<'EOF'
+          FROM ubuntu:22.04
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales libcurl4 libstdc++6 procps && localedef -i pt_BR -f UTF-8 pt_BR.utf8 && localedef -i en_US -f UTF-8 en_US.utf8 && mkdir -p /root/ADMRufu /etc/ADMRufu2.0
+          ENV LANG=pt_BR.UTF-8 LANGUAGE=pt_BR TERM=xterm
+          WORKDIR /etc/ADMRufu2.0
+          EOF
+          mkdir -p "$RUNNER_TEMP/painel/sbin"
+          cp -r slib locale lang.ini "$RUNNER_TEMP/painel/"
+          install -m755 sbin/menu "$RUNNER_TEMP/painel/sbin/menu"
+      - name: Observar primeira tela em terminal sem rede
+        run: |
+          set +e
+          ulimit -f 2048
+          timeout 20 docker run --rm --name tela --network none --read-only --cap-drop=ALL --pids-limit=32 --memory=160m --cpus=1 --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,noexec,size=8m --tmpfs /root/ADMRufu:rw,nosuid,nodev,noexec,size=4m -v "$RUNNER_TEMP/painel:/etc/ADMRufu2.0:ro" -t visual-adm timeout -k 1 6 ./sbin/menu > "$RUNNER_TEMP/tela" 2>&1
+          status=$?
+          docker rm -f tela 2>/dev/null || true
+          python3 -I - "$RUNNER_TEMP/tela" <<'PY'
+          import re,sys
+          raw=open(sys.argv[1],'rb').read(6000).decode(errors='replace')
+          for line in re.sub(r'\x1b\[[0-9;?]*[a-zA-Z]','',raw).splitlines()[:45]:
+              print('TELA |', ''.join(c for c in line if c.isprintable())[:120])
+          PY
+          echo "Saída do processo $status"
+          test "$status" = 0 || test "$status" = 124
