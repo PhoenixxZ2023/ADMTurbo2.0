@@ -45,3 +45,11 @@ A revisão posterior acrescenta a montagem em pasta nova e um visualizador Docke
 O teste inicial no [Ubuntu 22.04](https://github.com/PhoenixxZ2023/ADMTurbo2.0/actions/runs/49335042049) confirmou o menu original em português. Alguns textos fixos permaneceram na primeira tela. O visualizador trata o título e o rótulo de idioma durante a apresentação. Os contadores não têm dados reais na sessão descartável. A validação visual não cobre todos os módulos nem permite concluir que as funções administrativas sejam seguras em produção.
 
 No [teste de navegação](https://github.com/PhoenixxZ2023/ADMTurbo2.0/actions/runs/49337414718) o menu original abriu a opção 2, apresentou os 19 itens, voltou com 0 e encerrou com 8. Antes do ajuste, o submenu encerrava com std::length_error. A instalação usa catálogos sem códigos ANSI, o rótulo curto AJUSTES e o visualizador aplica negrito depois da montagem das colunas. Não há confirmação de funcionamento dos serviços nesta sessão.
+
+## ADMINISTRADOR 2.0.0
+
+O novo `admturbo.py` é um programa independente e aberto. A instalação administrativa grava somente o comando em /usr/local/sbin/admturbo e seu estado em /var/lib/admturbo. Não executa o arquivo install, a API legada ou os binários ELF. O parecer anterior sobre a suíte compilada continua válido. Os testes de instalação do administrador não certificam a suíte antiga.
+
+O administrador cria contas Linux sem shell, com grupo privado, validade em UTC e registro de UID. A troca de senha usa a entrada padrão do chpasswd. As operações de serviço aceitam uma lista fixa de unidades e de ações. A restauração local verifica o hash do programa salvo. O painel recusa substituir um comando diferente e preserva contas durante a remoção.
+
+[Execução de referência](https://github.com/PhoenixxZ2023/ADMTurbo2.0/actions/runs/49363957328) em contêineres descartáveis Ubuntu 22.04 AMD64 e ARM64. Foram testadas a criação de contas, bloqueio, renovação, identidade divergente, instalação repetida, restauração e rejeição de cópia alterada. A integração com systemd usou uma unidade temporária sem rede que executava sleep. Os protocolos de rede, a permanência de sessões e o acesso pelo aplicativo Android não foram testados nessa etapa.

@@ -73,3 +73,37 @@ jobs:
           a['operar']('stunnel4','stop')
           print('APROVADO • SYSTEMD COM UNIDADE SIMULADA')
           PY
+  distribuicao:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /empacotar_admin.py
+            /README.md
+            /SERVIDOR.md
+            /AUDITORIA.md
+      - name: Validar o pacote e os dois links do instalador
+        run: |
+          python3 -I -B empacotar_admin.py
+          unzip -q ADMTurbo-2.0.0-Servidor.zip
+          (cd ADMTurbo-2.0.0-Servidor && sha256sum -c SHA256SUMS)
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import re,subprocess,hashlib
+          doc=Path('SERVIDOR.md').read_text()
+          assert Path('README.md').read_text().startswith(doc)
+          links=re.findall(r'https://raw.githubusercontent\.com/PhoenixxZ2023/ADMTurbo2\.0/[0-9a-f]{40}/admturbo\.py',doc)
+          assert len(links)==2 and links[0]==links[1]
+          src=Path('admturbo.py').read_bytes()
+          assert doc.count(hashlib.sha256(src).hexdigest())==2
+          for bloco in re.findall(r'```bash\n(.*?)```',doc,re.S):
+              subprocess.run(['bash','-n'],input=bloco.encode(),check=True)
+          for cmd in [['wget','--tries=3','-qO','-'],['curl','-fsSL','--retry','3']]:
+              assert subprocess.check_output(cmd+[links[0]],timeout=60)==src
+          print('APROVADO • ZIP, WGET, CURL E SHA-256')
+          PY
