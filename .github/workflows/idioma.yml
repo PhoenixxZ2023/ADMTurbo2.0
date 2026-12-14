@@ -1,7 +1,7 @@
 name: Conferir tradução e scripts
 on:
   push:
-    branches: [revisao/pt-br-auditoria, integracao/modulos-19, entrega/admturbo-2-1-1, entrega/admturbo-2-1-2]
+    branches: [revisao/pt-br-auditoria, integracao/modulos-19, entrega/admturbo-2-1-1, entrega/admturbo-2-1-2, entrega/instalacao-curta]
 permissions:
   contents: read
 jobs:
@@ -97,6 +97,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /admturbo.py
+            /admturbo.sh
             /empacotar_admin.py
             /README.md
             /SERVIDOR.md
@@ -121,3 +122,17 @@ jobs:
               assert subprocess.check_output(cmd+[links[0]],timeout=60)==src
           print('APROVADO • ZIP, WGET, CURL E SHA-256')
           PY
+
+      - name: Executar os dois comandos curtos em contêineres Ubuntu limpos
+        run: |
+          set -eu
+          for cliente in wget curl; do
+            docker build --build-arg CLIENTE="$cliente" -t "adm-$cliente" - <<'DOCKER'
+          FROM ubuntu:22.04
+          ARG CLIENTE
+          RUN apt-get update && apt-get install -y --no-install-recommends python3 passwd ca-certificates "$CLIENTE"
+          DOCKER
+            cmd=$(grep "^$cliente .*main/admturbo.sh " SERVIDOR.md)
+            cmd=${cmd/\/main\//\/$GITHUB_SHA\/}
+            docker run --rm -v "$PWD:/src:ro" "adm-$cliente" bash -ec "$cmd && cmp admturbo.sh /src/admturbo.sh && cmp /usr/local/sbin/admturbo /src/admturbo.py && admturbo --modulos"
+          done
