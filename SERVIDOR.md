@@ -6,7 +6,27 @@
 
 ## INSTALAR OU ATUALIZAR O ADMINISTRADOR
 
-Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl. Escolha um dos dois comandos. Cada bloco baixa um arquivo Python de uma revisão fixa, confere o SHA-256 e só então inicia a instalação. Não é preciso clonar os executáveis antigos.
+### INSTALAÇÃO RÁPIDA
+
+**Entre como root no Ubuntu 22.04 e escolha um comando.** Use uma pasta de confiança. O download substitui qualquer arquivo chamado `admturbo.sh` nessa pasta.
+
+**WGET**
+
+```bash
+wget -O admturbo.sh https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/main/admturbo.sh && bash admturbo.sh
+```
+
+**CURL**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/main/admturbo.sh -o admturbo.sh && bash admturbo.sh
+```
+
+Depois, digite **`admturbo`**. O instalador rápido vem da branch `main` e confere o SHA-256 do programa Python antes de executá-lo. Os serviços opcionais ficam no menu **02**.
+
+### INSTALAÇÃO COM VERSÃO FIXA E SHA-256
+
+Use os comandos abaixo para instalar diretamente a versão **2.1.2**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
 
 ### WGET
 
