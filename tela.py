@@ -14,7 +14,7 @@ def formatar(buf):
     buf=buf.replace(b"System has not been booted with systemd as init system (PID 1). Can't operate.",
                     'VISUALIZAÇÃO ISOLADA • ESTADO DOS SERVIÇOS INDISPONÍVEL'.encode())
     buf=buf.replace(b'Failed to connect to bus: Host is down',b'N/D = SEM CONSULTA AO SYSTEMD DA VPS')
-    buf=re.sub(rb'(?<![A-Za-z])OFF(?![A-Za-z])',b'N/D',buf)
+    buf=re.sub(rb'(^|[^A-Za-z]|\x1b\[[0-9;]*m)OFF(?![A-Za-z])',rb'\1N/D',buf)
     for label in (b'VENCIDA:',b'BLOQUEADA:',b'TOTAL:'):
         buf=buf.replace(label,b'  '+label)
     if BOLD:
