@@ -1,4 +1,4 @@
-# ADMTURBO 2.0.0
+# ADMTURBO 2.1.0
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -15,8 +15,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/7ad30455acb67f25d770cdf6ae8015923f77dbf8/admturbo.py"
-  printf '%s  %s\n' 'c2faa8c447519f5533d01f7ff0d8e891c93c6d1301cd61fd3b24feb68617f6a7' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/843a04ae1083bb487c88a4790cf9485cd57e14a8/admturbo.py"
+  printf '%s  %s\n' '9eb95dd333c9004c2c86b22be32d7537ed4934840bb2e9b3d4584c33a5244e04' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -28,8 +28,8 @@ Use uma conta root no Ubuntu 22.04 com Python 3.10 ou superior, pacote passwd, c
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/7ad30455acb67f25d770cdf6ae8015923f77dbf8/admturbo.py"
-  printf '%s  %s\n' 'c2faa8c447519f5533d01f7ff0d8e891c93c6d1301cd61fd3b24feb68617f6a7' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/843a04ae1083bb487c88a4790cf9485cd57e14a8/admturbo.py"
+  printf '%s  %s\n' '9eb95dd333c9004c2c86b22be32d7537ed4934840bb2e9b3d4584c33a5244e04' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -55,8 +55,8 @@ Se o diretório de administração estiver fora do PATH, use `/usr/local/sbin/ad
 | Opção | Operação |
 |---|---|
 | 01 | Criar, listar, renovar e excluir contas Linux gerenciadas. Alterar e bloquear a senha. |
-| 02 | Consultar unidades systemd locais. Iniciar, parar e reiniciar Squid, Stunnel4 e Fail2ban quando já instalados. |
-| 03 | Consultar CPU, RAM, disco e versão do kernel. |
+| 02 | Conexões e protocolos. Selecione um dos 19 módulos e, quando houver, a porta ou o perfil. |
+| 03 | Ferramentas extras. Consultar CPU, RAM, disco e kernel ou gerenciar o Fail2ban instalado. |
 | 04 | Consultar unidades locais da API e dos bots. |
 | 05 | Conferir o comando instalado contra a cópia local e exibir seu SHA-256. |
 | 06 | Restaurar a versão anterior quando disponível. |
@@ -65,7 +65,39 @@ Se o diretório de administração estiver fora do PATH, use `/usr/local/sbin/ad
 
 **CONTAS REAIS DO LINUX** — Use nomes como `adm_joao`. A validade vai de 1 a 3650 dias e a data exibida é o primeiro dia sem acesso em UTC. Renovar conta os dias a partir de hoje. A senha é lida uma vez, sem eco. Contas com grupos adicionais, UID divergente ou identidade alterada são recusadas. A criação não fornece shell interativo, diretório pessoal ou configuração de SSH. Bloquear a senha não encerra sessões abertas ou revoga chaves. A lista indica o estado da senha e a expiração da conta. A política de cada serviço ainda pode impedir a conexão.
 
-**SERVIÇOS** — O estado vem dos nomes de unidade definidos em admturbo.py. N/D significa que não foi possível consultar o systemd. AUSENTE indica que o nome consultado não foi encontrado. Um serviço ativo não comprova tráfego ou autenticação. Reiniciar ou parar uma unidade pode interromper acessos. O painel pede confirmação e não controla o SSH. A instalação não altera APT, firewall, PAM ou login e não instala servidores de protocolos.
+## CONEXÕES E PROTOCOLOS
+
+A opção **02** usa a numeração do menu original. Execute `admturbo --modulos` para consultar todos os itens sem fazer alterações. O painel procura serviços instalados do systemd, incluindo instâncias em execução, unidades desativadas e perfis locais. A integração não instala servidores de rede nem importa configurações da suíte anterior.
+
+| Nº | Módulo | Nomes consultados antes de .service |
+|---|---|---|
+| 01 | AJUSTES SSH | `ssh`, `sshd` |
+| 02 | DROPBEAR | `dropbear` |
+| 03 | SOCKS PYTHON | `socksPY`, `sockspy`, `python.PORTA` |
+| 04 | STUNNEL (SSL) | `stunnel4`, `stunnel`, `stunnel@PERFIL` |
+| 05 | SLOWDNS | `slowdns` |
+| 06 | WS-EPRO | `ws-epro` |
+| 07 | UDP-CUSTOM | `udp-custom` |
+| 08 | UDP-HYSTERIA | `udp-hysteria` |
+| 09 | BADVPN-UDPGW | `badvpn-udpgw`, `badvpn-udpgw.PORTA` |
+| 10 | SQUID | `squid` |
+| 11 | OPENVPN | `openvpn@server`, `openvpn-server@server`, `openvpn@PERFIL`, `openvpn-server@PERFIL`, `openvpn-client@PERFIL` |
+| 12 | CHECKUSER ONLINE | `checkuser` |
+| 13 | ATOKEN E HASH | `aToken`, `atoken` |
+| 14 | FILEBROWSER | `filebrowser` |
+| 15 | V2RAY / XRAY | `v2ray`, `xray`, `v2ray@PERFIL`, `xray@PERFIL` |
+| 16 | SSHGO | `sshGo`, `sshGO`, `sshgo` |
+| 17 | WIREGUARD | `wg-quick@wg0`, `wg-quick@PERFIL` |
+| 18 | HCR CUSTOM | `hcr`, `hcr-server` |
+| 19 | BHTTP TUNNEL | `btun`, `bilola-server`, `bhttp` |
+
+**SSH** — A opção 01 permite consultar a configuração global com sshd -T, validar a sintaxe com sshd -t e recarregar o serviço ativo após uma nova validação. Não permite parar ou reiniciar o SSH. Uma configuração válida ainda pode impedir futuros logins. Mantenha uma sessão de recuperação antes de confirmar.
+
+**OUTROS MÓDULOS** — Em unidades compatíveis, escolha detalhes, iniciar, parar ou reiniciar. Ações que alteram o serviço exigem confirmação com S. Enter cancela. Confira a unidade antes de confirmar, especialmente se o acesso remoto depender dela. O painel não altera a inicialização automática.
+
+Na opção 15, V2Ray e Xray podem ter perfis independentes. A opção 19 só aceita controlar btun.service se o executável declarado for bilola-server. O BTUN com PAM de outros projetos é diferente. Um nome de unidade compatível não comprova a origem do software.
+
+**ESTADO** — N/D indica que a consulta ao systemd falhou ou está indisponível. AUSENTE indica que nenhuma unidade compatível foi detectada. O estado ativo não valida tráfego, credenciais ou acesso externo. A instalação não modifica APT, firewall ou login.
 
 ## MANUTENÇÃO
 
