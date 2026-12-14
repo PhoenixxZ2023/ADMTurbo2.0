@@ -25,12 +25,20 @@ elif sys.argv[1:]==['local']:
     for i,(nome,porta) in a['LOCAIS'].items():
         if i==18 and os.uname().machine=='aarch64':
             continue
-        a['instalar_local'](i,porta,22)
+        a['instalar_local'](i,porta,22,'dns.example.org')
+        if i==5:
+            nome='slowdns'
+            assert len(a['chave_dns']())==64
         assert a['estado_servico'](nome)=='PARADO'
         try:
             a['operar'](nome,'start')
             import socket,time
             for _ in range(40):
+                if i==5:
+                    if any(row.split()[1]==f'0100007F:{porta:04X}' for row in Path('/proc/net/udp').read_text().splitlines()[1:]):
+                        break
+                    time.sleep(.2)
+                    continue
                 try:
                     with socket.create_connection(('127.0.0.1',porta),timeout=1):
                         break

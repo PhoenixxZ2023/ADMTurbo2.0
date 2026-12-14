@@ -46,7 +46,7 @@ jobs:
         run: |
           docker build -t adm-apt -f - . <<'DOCKER'
           FROM ubuntu:22.04
-          RUN apt-get update && apt-get install -y --no-install-recommends python3 passwd ca-certificates && touch /descartavel && mkdir -p /run/sshd
+          RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && apt-get install -y --no-install-recommends python3 passwd ca-certificates && touch /descartavel && mkdir -p /run/sshd
           COPY admturbo.py testar_instalacao.py /work/
           WORKDIR /work
           RUN python3 -I -B -u testar_instalacao.py apt

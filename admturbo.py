@@ -509,11 +509,14 @@ def usuarios():
 
 PACOTES = {1:'openssh-server', 2:'dropbear', 4:'stunnel4', 10:'squid',
            11:'openvpn', 17:'wireguard-tools'}
-LOCAIS = {9:('badvpn-udpgw',7300),18:('hcr-server',18080),19:('bilola-server',18081)}
+LOCAIS = {5:('SlowDNS',15353),9:('badvpn-udpgw',7300),18:('hcr-server',18080),19:('bilola-server',18081)}
 LIB = Path('/usr/local/lib/admturbo')
 UNITS = Path('/etc/systemd/system')
 ORIGEM = 'https://github.com/PhoenixxZ2023/turboscript/releases/download/binarios-v1/'
 DIGEST = {
+    'SlowDNS-amd64':'2f295eb2e8697878dd1c0b429a81f8b2c95d76bf6c57082db122979bdb24e016',
+    'SlowDNS-arm64':'61c29d08ed868ff157f30e8285537b43c24bd155330c8c628c2636430c78c79d',
+
     "badvpn-udpgw-amd64":"48832133b7bdff20261bac41713e3ea231404b85764c1143d2095311867fb43f",
     "badvpn-udpgw-arm64":"7118dba18494229f7455eb7c099871118de418dbfdd22da2cba98daf5ebf8642",
     "bilola-server-amd64":"e7315241cca11acc2c483604f94ea80905248fc5a751954eec67497cb7f7e82b",
@@ -548,14 +551,53 @@ def obter(nome):
     return data
 
 
-def definir(i,porta,ssh):
+def dominio_dns(valor):
+    valor = valor.lower().removesuffix('.')
+    partes = valor.split('.')
+    if (len(valor)>253 or len(partes)<2 or partes[-1].isdigit() or
+            not all(re.fullmatch('[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?',p) for p in partes)):
+        raise Falha('DOMÍNIO INVÁLIDO.')
+    return valor
+
+
+def chave_dns(criar=False):
+    """A chave privada X25519 nunca é passada em argumento nem escrita no log."""
+    path = BASE/'slowdns.key'
+    if criar and not os.path.lexists(path):
+        with tempfile.NamedTemporaryFile(dir=BASE) as tmp:
+            tmp.write(os.urandom(32).hex().encode()+b'\n')
+            tmp.flush()
+            os.fchmod(tmp.fileno(),0o600)
+            os.link(tmp.name,path)
+    seguro(path)
+    if path.stat().st_mode & 0o077 or path.stat().st_size not in (64,65):
+        raise Falha('CHAVE LOCAL INSEGURA OU INVÁLIDA.')
+    privada = path.read_bytes().strip()
+    if not re.fullmatch(b'[a-f0-9]{64}',privada):
+        raise Falha('FORMATO DA CHAVE INVÁLIDO.')
+    # X25519 em PKCS#8 (RFC 8410). O OpenSSL recebe a chave somente pela entrada padrão.
+    der = bytes.fromhex('302e020100300506032b656e04220420'+privada.decode('ascii'))
+    resultado = subprocess.run(['/usr/bin/openssl','pkey','-inform','DER','-pubout','-outform','DER'],
+                               input=der,capture_output=True,env=AMBIENTE,cwd='/')
+    if (resultado.returncode or len(resultado.stdout)!=44 or
+            not resultado.stdout.startswith(bytes.fromhex('302a300506032b656e032100'))):
+        raise Falha('NÃO FOI POSSÍVEL VALIDAR A CHAVE X25519.')
+    return resultado.stdout[-32:].hex()
+
+
+def definir(i,porta,ssh,dominio=''):
     nome,_=LOCAIS[i]
     exigir(type(porta)==int and 1024<=porta<=65535,'PORTA LOCAL INVÁLIDA')
+    credencial=''
     if i==9:
         args=f'--listen-addr 127.0.0.1:{porta}'
     else:
         exigir(type(ssh)==int and 1<=ssh<=65535 and ssh!=porta,'PORTA SSH INVÁLIDA')
         args=f'--listen 127.0.0.1:{porta} --target 127.0.0.1:{ssh}'
+        if i==5:
+            credencial=f'LoadCredential=key:{BASE}/slowdns.key\n'
+            args=(f'-udp 127.0.0.1:{porta} -privkey-file ${{CREDENTIALS_DIRECTORY}}/key '
+                  f'{dominio_dns(dominio)} 127.0.0.1:{ssh}')
         if i==18:
             args+=' --transport plain --max-download-frame 16384 --download-poll-timeout 6s'
     return f"""[Unit]
@@ -575,31 +617,34 @@ CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 TasksMax=128
 MemoryMax=256M
-ExecStart={LIB/nome} {args}
+{credencial}ExecStart={LIB/nome} {args}
 """.encode()
 
 
-def instalar_local(i,porta,ssh):
+def instalar_local(i,porta,ssh,dominio=''):
     import socket
     nome,_=LOCAIS[i]
-    spec=definir(i,porta,ssh)
-    unit=UNITS/(nome+'.service')
+    spec=definir(i,porta,ssh,dominio)
+    servico='slowdns' if i==5 else nome
+    unit=UNITS/(servico+'.service')
     exe=LIB/nome
     with exclusivo():
-        exigir(estado_servico(nome)=='AUSENTE','UNIDADE EXISTENTE OU SYSTEMD INDISPONÍVEL')
+        exigir(estado_servico(servico)=='AUSENTE','UNIDADE EXISTENTE OU SYSTEMD INDISPONÍVEL')
         exigir(not any(os.path.lexists(p) for p in (unit,exe)),'ARQUIVO EXISTENTE PRESERVADO')
-        with socket.socket() as s:
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM if i==5 else socket.SOCK_STREAM) as s:
             s.bind(('127.0.0.1',porta))
         data=obter(nome)
         criar_pasta(LIB.parent,0o755)
         criar_pasta(LIB,0o755)
         exigir(LIB.stat().st_mode & 0o001,'DIRETÓRIO SEM ACESSO PARA O SERVIÇO')
+        if i==5:
+            print('CHAVE PÚBLICA •',chave_dns(criar=True))
         gravar(exe,data,0o755)
         try:
             gravar(unit,spec,0o644)
             try:
                 executar('/usr/bin/systemctl','daemon-reload')
-                info=conferir_unidade(nome)
+                info=conferir_unidade(servico)
                 exigir(info.get('FragmentPath')==str(unit),'CONFLITO DE UNIDADES')
             except BaseException:
                 unit.unlink()
@@ -628,8 +673,8 @@ def instalar_apt(i):
         args=['/usr/bin/apt-get','--no-remove','--no-upgrade','--no-install-recommends','install',pkg]
         # Mostra o plano antes de permitir qualquer alteração pelo gerenciador.
         plano=executar(*args,'--simulate')
-        exigir(not re.search(r'^Inst \S+ \[|^Remv ',plano,re.M),'PLANO EXIGE ATUALIZAÇÕES OU REMOÇÕES')
         print(plano)
+        exigir(not re.search(r'^Inst \S+ \[|^Remv ',plano,re.M),'PLANO EXIGE ATUALIZAÇÕES OU REMOÇÕES')
         print('O UBUNTU PODE ABRIR PORTAS E INICIAR SERVIÇOS AGORA E NO BOOT.')
         if not sim('INSTALAR COM A POLÍTICA DO UBUNTU • '+pkg+'?'):
             return
@@ -652,7 +697,9 @@ def oferecer(i):
             exigir(re.fullmatch('[0-9]{1,5}',dado),'PORTA INVÁLIDA')
             return int(dado)
         porta=numero('PORTA LOCAL',padrao)
-        instalar_local(i,porta,numero('PORTA SSH',22) if i!=9 else None)
+        ssh=numero('PORTA SSH',22) if i!=9 else None
+        dominio=input('DOMÍNIO DNS ► ').strip() if i==5 else ''
+        instalar_local(i,porta,ssh,dominio)
     else:
         print('REQUER SERVIÇO EXTERNO COMPATÍVEL • SEM INSTALADOR NATIVO')
 
@@ -741,6 +788,8 @@ def main(args):
         i=int(args[1])
         exigir(i in PACOTES or i in LOCAIS,'SEM INSTALADOR NATIVO')
         oferecer(i)
+    elif args==['--chave-publica-dns']:
+        print('CHAVE PÚBLICA •',chave_dns())
     elif args==['--modulos']:
         caixa('CONEXÕES E PROTOCOLOS',linhas_modulos())
     elif args==['--diagnostico']:
