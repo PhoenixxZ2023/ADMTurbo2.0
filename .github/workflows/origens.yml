@@ -1,0 +1,17 @@
+name: Conferir publicações dos projetos
+on:
+  push:
+    branches: [entrega/admturbo-2-1-2]
+    paths: [.github/workflows/origens.yml]
+permissions:
+  contents: read
+jobs:
+  versoes:
+    runs-on: ubuntu-22.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for repo in v2fly/v2ray-core XTLS/Xray-core apernet/hysteria; do
+            gh api "repos/$repo/releases/latest" --jq '.tag_name, (.assets[]| select(.name|test("^(v2ray|Xray)-linux-(64|arm64-v8a)\\.zip$|^hysteria-linux-(amd64|arm64)$"))|[.name,.digest,.browser_download_url]|@tsv)'
+          done
