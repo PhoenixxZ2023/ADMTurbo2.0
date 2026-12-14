@@ -3,6 +3,14 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 case "${1:-}" in
+  --instalar|--empacotar)
+    modo=$1
+    shift
+    if [[ $modo == --empacotar ]]; then
+      set -- --empacotar "$@"
+    fi
+    python3 -I -B painel.py "$@"
+    ;;
   --verificar)
     sha256sum --strict --quiet -c SHA256SUMS
     printf '\033[1mBINÁRIOS CONFERIDOS COM O INVENTÁRIO LOCAL.\033[0m\n'
@@ -15,6 +23,8 @@ case "${1:-}" in
   *)
     printf '\033[1m%s\033[0m\n' 'ADMTURBO 2.0 • REVISÃO DE SEGURANÇA' \
       'O INSTALADOR LEGADO NÃO SERÁ EXECUTADO.' \
+      'INSTALAR EM PASTA NOVA • bash install.sh --instalar DESTINO' \
+      'CRIAR PACOTE LOCAL • bash install.sh --empacotar DESTINO' \
       'CONFERIR ARQUIVOS E TRADUÇÕES • bash install.sh --verificar' \
       'GERAR CATÁLOGOS NO PROJETO • bash install.sh --idioma' >&2
     exit 2

@@ -1,0 +1,7 @@
+FROM ubuntu:22.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends locales python3 libcurl4 libstdc++6 procps lsb-release systemd && \
+    localedef -i pt_BR -f UTF-8 pt_BR.utf8 && localedef -i en_US -f UTF-8 en_US.utf8 && \
+    mkdir -p /root/ADMRufu /etc/ADMRufu2.0 && touch /run/adm-visual && \
+    printf '#!/bin/sh\nhostname -I | cut -d" " -f1 | grep . || echo LOCAL\n' > /usr/local/bin/ipget && chmod 755 /usr/local/bin/ipget
+ENV LANG=pt_BR.UTF-8 LANGUAGE=pt_BR TERM=xterm
+WORKDIR /etc/ADMRufu2.0

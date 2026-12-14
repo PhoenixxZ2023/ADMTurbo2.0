@@ -32,7 +32,11 @@ def build(out, bold):
     dest.mkdir(parents=True, exist_ok=False)
     known = set()
     old = total = count = 0
-    for binary in sorted((ROOT/'sbin').iterdir()):
+    names = {name for values in entries.values() for name in values[1:]}
+    for name in sorted(names):
+        if not name.isalnum() and not name.replace('-', '').isalnum():
+            raise ValueError('DOMÍNIO INVÁLIDO')
+        binary = Path(name)
         source = SOURCE / (binary.name+'.mo')
         keys = set()
         if source.exists():
