@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSAO = '2.1.2'
+VERSAO = '2.1.3'
 BASE = Path('/var/lib/admturbo')
 CONTAS = BASE/'contas'
 VERSOES = BASE/'versoes'
@@ -422,7 +422,14 @@ def gerenciar_unidade(nome,unit):
             opcoes.update({'3':'REINICIAR','4':'PARAR'})
         else:
             opcoes['2']='INICIAR'
+    if unit=='hcr-server' and estado=='PARADO':
+        opcoes['5']='ATUALIZAR HCR LOCAL'
     escolha=escolher(f'{nome} • {unit}.service • {estado}',opcoes)
+    if escolha=='5' and escolha in opcoes:
+        if sim('ATUALIZAR SOMENTE O HCR DO ADMTURBO E MANTER AS PORTAS?'):
+            atualizar_hcr()
+            input('ENTER PARA VOLTAR ')
+        return
     if escolha=='0':
         return
     exigir(escolha in opcoes,'OPÇÃO INVÁLIDA')
@@ -516,6 +523,8 @@ LOCAIS = {5:('SlowDNS',15353),9:('badvpn-udpgw',7300),18:('hcr-server',18080),19
 LIB = Path('/usr/local/lib/admturbo')
 UNITS = Path('/etc/systemd/system')
 ORIGEM = 'https://github.com/PhoenixxZ2023/turboscript/releases/download/binarios-v1/'
+HCR_URL = 'https://github.com/PhoenixxZ2023/TurboGH/releases/download/turbogh-9/HCR-'
+HCR_ANTIGO = '68a66ed49750965680315a60ce05260cdbb77c2b86b3a80938844cb4855fa085'
 DIGEST = {
     'SlowDNS-amd64':'2f295eb2e8697878dd1c0b429a81f8b2c95d76bf6c57082db122979bdb24e016',
     'SlowDNS-arm64':'61c29d08ed868ff157f30e8285537b43c24bd155330c8c628c2636430c78c79d',
@@ -524,7 +533,8 @@ DIGEST = {
     "badvpn-udpgw-arm64":"7118dba18494229f7455eb7c099871118de418dbfdd22da2cba98daf5ebf8642",
     "bilola-server-amd64":"e7315241cca11acc2c483604f94ea80905248fc5a751954eec67497cb7f7e82b",
     "bilola-server-arm64":"50ddb78a0c1378edb788ce91875754a3acf84d12c4dcbc7044f9d31f6488eede",
-    "hcr-server-amd64":"68a66ed49750965680315a60ce05260cdbb77c2b86b3a80938844cb4855fa085",
+    "hcr-server-amd64":"573e189d458a2eb0277db7182e5b995b7e0ad1cb56ea39088cdd3aa0de8b3e24",
+    "hcr-server-arm64":"c1c2f584f1c3ce83623533f560ba5797e0417a367f9a2af70501dfa984b58871",
 }
 
 
@@ -835,7 +845,8 @@ def obter(nome):
     arq={'x86_64':'amd64','aarch64':'arm64'}.get(platform.machine())
     item=f'{nome}-{arq}'
     exigir(item in DIGEST,'SEM PUBLICAÇÃO COMPATÍVEL COM ESTA ARQUITETURA')
-    return download(ORIGEM+item,DIGEST[item],32)
+    url=HCR_URL+arq if nome=='hcr-server' else ORIGEM+item
+    return download(url,DIGEST[item],32)
 
 
 def download(url,digest,limite):
@@ -935,6 +946,29 @@ MemoryMax=256M
 """.encode()
 
 
+def atualizar_hcr():
+    nome='hcr-server'
+    exe=LIB/nome
+    unit=UNITS/(nome+'.service')
+    def conferir():
+        seguro(unit)
+        seguro(exe)
+        info=conferir_unidade(nome)
+        exigir(info.get('FragmentPath')==str(unit) and info.get('Id')==unit.name and
+               estado_servico(nome)=='PARADO','PARE A UNIDADE LOCAL DO ADMTURBO')
+        spec=unit.read_bytes()
+        portas=re.findall(rb'127\.0\.0\.1:([0-9]{1,5})',spec)
+        exigir(len(portas)==2 and spec==definir(18,*map(int,portas)),'UNIDADE EXTERNA PRESERVADA')
+        exigir(platform.machine()=='x86_64' and exe.stat().st_size<=32*1024*1024 and
+               sha(exe.read_bytes())==HCR_ANTIGO,'HCR JÁ ATUALIZADO OU NÃO RECONHECIDO')
+    with exclusivo():
+        conferir()
+        dados=obter(nome)
+        conferir()
+        gravar(exe,dados,0o755)
+    print('HCR ATUALIZADO • USE 02 PARA INICIAR • SHA-256',sha(dados))
+
+
 def instalar_local(i,porta,ssh,dominio=''):
     import socket
     nome,_=LOCAIS[i]
@@ -1003,7 +1037,8 @@ def oferecer(i):
     elif i in LOCAIS:
         nome,padrao=LOCAIS[i]
         print('INSTALAÇÃO LOCAL • 127.0.0.1 • SERVIÇO SEM INÍCIO AUTOMÁTICO')
-        if not sim('INSTALAR '+nome+' DA RELEASE DO TURBOSCRIPT?'):
+        origem='TURBOGH' if i==18 else 'TURBOSCRIPT'
+        if not sim('INSTALAR '+nome+' DA RELEASE DO '+origem+'?'):
             return
         def numero(rotulo,valor):
             dado=input(f'{rotulo} [{valor}] ► ').strip() or str(valor)

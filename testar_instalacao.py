@@ -23,8 +23,6 @@ elif sys.argv[1:]==['local']:
     assert os.environ.get('ADM_CI')=='descartavel' and os.geteuid()==0
     a['instalar']()
     for i,(nome,porta) in a['LOCAIS'].items():
-        if i==18 and os.uname().machine=='aarch64':
-            continue
         a['instalar_local'](i,porta,22,'dns.example.org')
         if i==5:
             nome='slowdns'
