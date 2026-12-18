@@ -7,8 +7,8 @@ if (( EUID != 0 )); then
     echo 'EXECUTE COMO ROOT.' >&2
     exit 1
 fi
-url=https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/34b390197122f24308857cd8b9c4302427216db7/admturbo.py
-sha=9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2
+url=https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py
+sha=d2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c
 arquivo=$(mktemp /tmp/admturbo.XXXXXXXX)
 trap 'rm -f -- "$arquivo"' EXIT
 if command -v curl >/dev/null; then

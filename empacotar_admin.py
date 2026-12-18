@@ -4,7 +4,7 @@ import hashlib
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-NOME = 'ADMTurbo-2.1.2-Servidor'
+NOME = 'ADMTurbo-2.1.3-Servidor'
 
 
 def pacote(destino):

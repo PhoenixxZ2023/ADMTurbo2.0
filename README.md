@@ -1,4 +1,4 @@
-# ADMTURBO 2.1.2
+# ADMTURBO 2.1.3
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -26,7 +26,7 @@ Depois, digite **`admturbo`**. O instalador rápido vem da branch `main` e confe
 
 ### INSTALAÇÃO COM VERSÃO FIXA E SHA-256
 
-Use os comandos abaixo para instalar diretamente a versão **2.1.2**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
+Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
 
 ### WGET
 
@@ -35,8 +35,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.2**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/34b390197122f24308857cd8b9c4302427216db7/admturbo.py"
-  printf '%s  %s\n' '9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
+  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -48,8 +48,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.2**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/34b390197122f24308857cd8b9c4302427216db7/admturbo.py"
-  printf '%s  %s\n' '9b1373c9ed153da8b2e165dcc6087726e533afbef96859b9e773864daed472c2' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
+  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -102,15 +102,17 @@ admturbo --instalar-modulo 09
 | Instalação | Módulos | Comportamento |
 |---|---|---|
 | Ubuntu via APT | 01 OpenSSH, 02 Dropbear, 04 Stunnel, 10 Squid, 11 OpenVPN e 17 ferramentas WireGuard | Exibe o plano e recusa remoções ou atualizações previstas. Use índices atualizados. Pacotes instalados são preservados. |
-| Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | Usa a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. HCR requer AMD64. Os demais aceitam AMD64 e ARM64. |
+| Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | HCR usa [TurboGH compat1](https://github.com/PhoenixxZ2023/TurboGH/releases/tag/turbogh-9). Os demais usam a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. Todos aceitam AMD64 e ARM64. |
 | Serviço local | 03 SOCKS Python, 07 UDP Custom, 08 Hysteria 2, 12 CheckUser e 15 V2Ray e Xray | UDP Custom requer AMD64. Os demais aceitam AMD64 e ARM64. |
 | Serviço preexistente | 06 WS-EPRO, 13 AToken, 14 FileBrowser e 16 SSHGo | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses quatro módulos. |
 
 **ANTES DE CONFIRMAR O APT** — Os pacotes podem abrir portas, iniciar serviços e habilitar a inicialização automática conforme a política do Ubuntu. Confira o console de recuperação e os conflitos de porta, especialmente entre Dropbear e OpenSSH. A instalação de um pacote não gera perfis OpenVPN ou WireGuard, certificados Stunnel ou regras de firewall.
 
+**ATUALIZAR HCR** • Após atualizar o administrador, entre em **02 → 18**, selecione hcr-server se necessário e pare com **04**. Isso interrompe sessões. Volte e escolha **05** para trocar o antigo HCR local do ADMTurbo em AMD64. Inicie com **02**. As portas são mantidas. O serviço local usa transporte sem TLS.
+
 **SERVIÇOS LOCAIS** — As unidades locais usam somente 127.0.0.1. Abra a opção 02 novamente e escolha INICIAR. Não há exposição pública nem início automático no boot por essas unidades. Informe a porta SSH correta para SlowDNS, HCR e BHTTP. Para SlowDNS, informe também um domínio sob seu controle. A chave privada permanece em /var/lib/admturbo/slowdns.key. Consulte somente a pública com `admturbo --chave-publica-dns`. Requer OpenSSL e systemd com LoadCredential. O painel preserva arquivos existentes em /usr/local/lib/admturbo e /etc/systemd/system.
 
-### SERVIÇOS DA VERSÃO 2.1.2
+### SERVIÇOS DA VERSÃO 2.1.3
 
 **Todos usam 127.0.0.1.** Instale apenas os que deseja e inicie cada um pela opção 02. As portas abaixo são sugestões editáveis. Clientes externos não conseguem acessar essas portas diretamente.
 
