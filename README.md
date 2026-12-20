@@ -1,4 +1,4 @@
-# ADMTURBO 2.1.3
+# ADMTURBO 2.1.4
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -26,7 +26,7 @@ Depois, digite **`admturbo`**. O instalador rápido vem da branch `main` e confe
 
 ### INSTALAÇÃO COM VERSÃO FIXA E SHA-256
 
-Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
+Use os comandos abaixo para instalar diretamente a versão **2.1.4**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
 
 ### WGET
 
@@ -35,8 +35,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
-  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/d4a0618955a1c8af8ed1a8cd32f6bc3a766a9f84/admturbo.py"
+  printf '%s  %s\n' 'd81ab92bac22b5b920b8217ebb457e634eb20cc6354807bed334a090e8dbe6c3' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -48,8 +48,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
-  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/d4a0618955a1c8af8ed1a8cd32f6bc3a766a9f84/admturbo.py"
+  printf '%s  %s\n' 'd81ab92bac22b5b920b8217ebb457e634eb20cc6354807bed334a090e8dbe6c3' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -140,7 +140,6 @@ A resposta traz usuário, estado, validade em UTC e uma estimativa de processos 
 
 ### SSH_XHTTP (TLS) • OPÇÃO 20
 
-Disponível no código da série 2.1.4; o instalador fixado da 2.1.3 não inclui a opção 20.
 
 Em **02 → 20**, ou com `sudo admturbo --instalar-modulo 20`, informe a porta local (padrão 8443) e a porta do OpenSSH na VPS (padrão 22). Após instalar, volte à opção 20 para iniciar o serviço. O módulo não cria contas, não altera o OpenSSH nem abre o firewall. A autenticação e as permissões continuam sob a política do OpenSSH. O módulo 19 (BHTTP) e a opção 15 (V2Ray/Xray) são independentes.
 

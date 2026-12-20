@@ -35,5 +35,13 @@ jobs:
           test -x /usr/sbin/sshd
           sudo install -d -m 0755 /run/sshd
           sudo useradd --no-create-home --home-dir / --shell /bin/sh adm_xhttp_ensaio
-          trap 'sudo userdel adm_xhttp_ensaio' EXIT
+          limpar_conta() {
+            for tentativa in 1 2 3 4 5; do
+              sudo pkill -TERM -u adm_xhttp_ensaio || true
+              if sudo userdel adm_xhttp_ensaio; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap limpar_conta EXIT
           sudo env ADM_CI=descartavel ADM_XHTTP_PROXY="$RUNNER_TEMP/xhttp-proxy" python3 -I -B -u testar_ssh_xhttp.py
