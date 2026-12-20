@@ -29,7 +29,12 @@ def esperar(porta):
 
 
 def executar(*args, **kw):
-    return sp.run(args, check=True, timeout=90, **kw)
+    try:
+        return sp.run(args, check=True, timeout=90, **kw)
+    except sp.CalledProcessError as err:
+        if err.stderr:
+            print(err.stderr.decode(errors="replace"))
+        raise
 
 
 def ensaio():
@@ -38,7 +43,7 @@ def ensaio():
     ssh_porta, xhttp_porta = porta_livre(), porta_livre()
     while xhttp_porta == ssh_porta:
         xhttp_porta = porta_livre()
-    with tempfile.TemporaryDirectory(prefix='admturbo-ssh-xhttp-') as tmp:
+    with tempfile.TemporaryDirectory(prefix='admturbo-ssh-xhttp-', dir='/run') as tmp:
         d = Path(tmp)
         d.chmod(0o755)
         proxy = Path(os.environ['ADM_XHTTP_PROXY']).resolve()
