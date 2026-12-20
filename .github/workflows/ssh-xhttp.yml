@@ -1,0 +1,47 @@
+name: SSH_XHTTP com login OpenSSH
+on:
+  pull_request:
+    branches: [main]
+    paths: [admturbo.py, testar_modulos.py, testar_ssh_xhttp.py, testes/ssh_xhttp_proxy.go, .github/workflows/ssh-xhttp.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ssh-xhttp:
+    if: github.repository == 'PhoenixxZ2023/ADMTurbo2.0'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /admturbo.py
+            /testar_modulos.py
+            /testar_ssh_xhttp.py
+            /testes/ssh_xhttp_proxy.go
+      - name: Compilar cliente de ensaio e validar menu
+        run: |
+          go build -o "$RUNNER_TEMP/xhttp-proxy" testes/ssh_xhttp_proxy.go
+          python3 -I -B testar_modulos.py
+      - name: Instalar e testar login e tráfego SSH em loopback
+        if: runner.environment == 'github-hosted'
+        run: |
+          test -x /usr/sbin/sshd
+          sudo install -d -m 0755 /run/sshd
+          sudo useradd --no-create-home --home-dir / --shell /bin/sh adm_xhttp_ensaio
+          limpar_conta() {
+            for tentativa in 1 2 3 4 5; do
+              sudo pkill -TERM -u adm_xhttp_ensaio || true
+              if sudo userdel adm_xhttp_ensaio; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          trap limpar_conta EXIT
+          sudo env ADM_CI=descartavel ADM_XHTTP_PROXY="$RUNNER_TEMP/xhttp-proxy" python3 -I -B -u testar_ssh_xhttp.py

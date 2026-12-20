@@ -119,6 +119,8 @@ dest.bind(('127.0.0.1',21991))
 dest.listen()
 dest.settimeout(5)
 for nome,(_,porta) in a['NOVOS'].items():
+    if nome=='admturbo-ssh-xhttp':
+        continue  # Execução e sessão SSH exercitadas em testar_ssh_xhttp.py.
     if nome=='udp-custom' and os.uname().machine=='aarch64':
         continue
     try:

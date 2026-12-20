@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 
-VERSAO = '2.1.3'
+VERSAO = '2.1.4'
 BASE = Path('/var/lib/admturbo')
 CONTAS = BASE/'contas'
 VERSOES = BASE/'versoes'
@@ -48,6 +48,7 @@ MODULOS = (
     ('WIREGUARD', ('wg-quick@wg0',)),
     ('HCR CUSTOM', ('hcr','hcr-server')),
     ('BHTTP TUNNEL', ('btun','bilola-server','bhttp')),
+    ('SSH_XHTTP (TLS)', ('admturbo-ssh-xhttp',)),
 )
 PERFIS = {4:('stunnel',),11:('openvpn','openvpn-server','openvpn-client'),
           15:('v2ray','xray'),17:('wg-quick',)}
@@ -539,7 +540,13 @@ DIGEST = {
 
 
 NOVOS = {'socksPY':(3,1080),'udp-custom':(7,36712),'udp-hysteria':(8,14443),
-         'checkuser':(12,18790),'v2ray':(15,11080),'xray':(15,11081)}
+         'checkuser':(12,18790),'v2ray':(15,11080),'xray':(15,11081),
+         'admturbo-ssh-xhttp':(20,8443)}
+XHTTP_ORIGEM = 'https://github.com/PhoenixxZ2023/TurboGH/releases/download/turbogh-12/'
+XHTTP_DIGEST = {
+    'amd64':'42e44845b94d8f8aa7402641c85284e42741744b21899d78071101b7dccfc3e1',
+    'arm64':'81b1bd1895cbed1324f260e827048cf6a5520cc59db34414e732532ffb3f818d',
+}
 FONTES = {
     "v2ray-amd64": [
         "https://github.com/v2fly/v2ray-core/releases/download/v5.53.0/v2ray-linux-64.zip",
@@ -709,6 +716,12 @@ def programa(nome):
     if nome in ('socksPY','checkuser'):
         return (SOCKS if nome=='socksPY' else CHECK).encode()
     arch={'x86_64':'amd64','aarch64':'arm64'}.get(platform.machine())
+    if nome=='admturbo-ssh-xhttp':
+        exigir(arch in XHTTP_DIGEST,'ARQUITETURA INDISPONÍVEL')
+        data=download(XHTTP_ORIGEM+'BHTTP-'+arch,XHTTP_DIGEST[arch],32)
+        exigir(data[:6]==b'\x7fELF\x02\x01' and int.from_bytes(data[18:20],'little')==
+               {'amd64':62,'arm64':183}[arch],'EXECUTÁVEL INCOMPATÍVEL')
+        return data
     if nome=='udp-custom':
         exigir(arch=='amd64','UDP CUSTOM DISPONÍVEL APENAS EM AMD64')
         url,digest=ACERVO,'984d5ea5c84b59b67738b5110e99abd8c41df1c675f91dc830ab9e0004a58143'
@@ -763,6 +776,17 @@ def preparar_novo(nome,porta,ssh,dirpriv):
              'auth':{'mode':'passwords','config':[secrets.token_hex(24)]}}
         cmd+=f' -config {conf} server'
         cred='IPAddressDeny=any\nIPAddressAllow=localhost\n'
+    elif nome=='admturbo-ssh-xhttp':
+        exigir(type(ssh)==int and 1<=ssh<=65535 and ssh!=porta,'PORTA SSH INVÁLIDA')
+        executar('/usr/bin/openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','365',
+                 '-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1',
+                 '-keyout',str(dirpriv/'key'),'-out',str(dirpriv/'cert'))
+        for arquivo in ('cert','key'):
+            (dirpriv/arquivo).chmod(0o600)
+        cred=''.join(f'LoadCredential={k}:{dirpriv/k}\n' for k in ('cert','key'))
+        cred+='IPAddressDeny=any\nIPAddressAllow=localhost\n'
+        cmd+=(f' -listen= -xhttp-listen {addr} -target 127.0.0.1:{ssh} '
+              '-tls-cert ${CREDENTIALS_DIRECTORY}/cert -tls-key ${CREDENTIALS_DIRECTORY}/key')
     elif nome=='udp-hysteria':
         executar('/usr/bin/openssl','req','-x509','-newkey','rsa:3072','-nodes','-days','365',
                  '-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1',
@@ -812,6 +836,8 @@ def instalar_novo(nome,porta,ssh=None):
             shutil.rmtree(pasta)
             raise
     print('INSTALADO • INICIE PELO MENU 02 • SHA-256',sha(data))
+    if nome=='admturbo-ssh-xhttp':
+        print('CERTIFICADO PÚBLICO LOCAL •',pasta/'cert')
     if (pasta/'config').exists():
         print('CONFIGURAÇÃO PRIVADA •',pasta/'config')
 
@@ -838,7 +864,7 @@ def oferecer_novo(nome):
         exigir(re.fullmatch('[0-9]{1,5}',x),'PORTA INVÁLIDA')
         return int(x)
     porta=ler('PORTA LOCAL',NOVOS[nome][1])
-    instalar_novo(nome,porta,ler('PORTA SSH',22) if nome=='socksPY' else None)
+    instalar_novo(nome,porta,ler('PORTA SSH',22) if nome in ('socksPY','admturbo-ssh-xhttp') else None)
 
 
 def obter(nome):
@@ -1144,7 +1170,7 @@ def main(args):
     elif len(args)==2 and args[0]=='--instalar-modulo' and args[1] in ('v2ray','xray'):
         oferecer_novo(args[1])
     elif len(args)==2 and args[0]=='--instalar-modulo':
-        exigir(re.fullmatch('0?[1-9]|1[0-9]',args[1]),'MÓDULO INVÁLIDO')
+        exigir(re.fullmatch('0?[1-9]|1[0-9]|20',args[1]),'MÓDULO INVÁLIDO')
         i=int(args[1])
         exigir(i in PACOTES or i in LOCAIS or any(i==x[0] for x in NOVOS.values()),'SEM INSTALADOR NATIVO')
         oferecer(i)

@@ -1,4 +1,4 @@
-# ADMTURBO 2.1.3
+# ADMTURBO 2.1.4
 
 **ADMINISTRAÇÃO DA VPS EM PORTUGUÊS DO BRASIL**
 
@@ -26,7 +26,7 @@ Depois, digite **`admturbo`**. O instalador rápido vem da branch `main` e confe
 
 ### INSTALAÇÃO COM VERSÃO FIXA E SHA-256
 
-Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
+Use os comandos abaixo para instalar diretamente a versão **2.1.4**. Todas as opções exigem Python 3.10 ou superior, pacote passwd, certificados CA, sha256sum e wget ou curl.
 
 ### WGET
 
@@ -35,8 +35,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
-  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
+  wget -qO "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/d4a0618955a1c8af8ed1a8cd32f6bc3a766a9f84/admturbo.py"
+  printf '%s  %s\n' 'd81ab92bac22b5b920b8217ebb457e634eb20cc6354807bed334a090e8dbe6c3' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -48,8 +48,8 @@ Use os comandos abaixo para instalar diretamente a versão **2.1.3**. Todas as o
   set -eu
   arquivo=$(mktemp)
   trap 'rm -f -- "$arquivo"' EXIT
-  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/abf1f229e02752d1ac968fcf304588fb7016b213/admturbo.py"
-  printf '%s  %s\n' 'd2dbc09d826fc909879245e0130a4276184b4c65ddb4d31dbf58b7a43a0f882c' "$arquivo" | sha256sum -c -
+  curl -fsSL -o "$arquivo" "https://raw.githubusercontent.com/PhoenixxZ2023/ADMTurbo2.0/d4a0618955a1c8af8ed1a8cd32f6bc3a766a9f84/admturbo.py"
+  printf '%s  %s\n' 'd81ab92bac22b5b920b8217ebb457e634eb20cc6354807bed334a090e8dbe6c3' "$arquivo" | sha256sum -c -
   /usr/bin/python3 -I -B "$arquivo" --instalar
 )
 ```
@@ -75,7 +75,7 @@ Se o diretório de administração estiver fora do PATH, use `/usr/local/sbin/ad
 | Opção | Operação |
 |---|---|
 | 01 | Criar, listar, renovar e excluir contas Linux gerenciadas. Alterar e bloquear a senha. |
-| 02 | Conexões e protocolos. Selecione um dos 19 módulos e, quando houver, a porta ou o perfil. |
+| 02 | Conexões e protocolos. Selecione um dos 20 módulos e, quando houver, a porta ou o perfil. |
 | 03 | Ferramentas extras. Consultar CPU, RAM, disco e kernel ou gerenciar o Fail2ban instalado. |
 | 04 | Consultar unidades locais da API e dos bots. |
 | 05 | Conferir o comando instalado contra a cópia local e exibir seu SHA-256. |
@@ -104,6 +104,7 @@ admturbo --instalar-modulo 09
 | Ubuntu via APT | 01 OpenSSH, 02 Dropbear, 04 Stunnel, 10 Squid, 11 OpenVPN e 17 ferramentas WireGuard | Exibe o plano e recusa remoções ou atualizações previstas. Use índices atualizados. Pacotes instalados são preservados. |
 | Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | HCR usa [TurboGH compat1](https://github.com/PhoenixxZ2023/TurboGH/releases/tag/turbogh-9). Os demais usam a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. Todos aceitam AMD64 e ARM64. |
 | Serviço local | 03 SOCKS Python, 07 UDP Custom, 08 Hysteria 2, 12 CheckUser e 15 V2Ray e Xray | UDP Custom requer AMD64. Os demais aceitam AMD64 e ARM64. |
+| Serviço local | 20 SSH_XHTTP TLS, TCP 8443 | Baixa o executável BHTTP do TurboGH 12 com SHA-256 fixado em AMD64 e ARM64; ativa apenas o transporte XHTTP para o OpenSSH local. |
 | Serviço preexistente | 06 WS-EPRO, 13 AToken, 14 FileBrowser e 16 SSHGo | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses quatro módulos. |
 
 **ANTES DE CONFIRMAR O APT** — Os pacotes podem abrir portas, iniciar serviços e habilitar a inicialização automática conforme a política do Ubuntu. Confira o console de recuperação e os conflitos de porta, especialmente entre Dropbear e OpenSSH. A instalação de um pacote não gera perfis OpenVPN ou WireGuard, certificados Stunnel ou regras de firewall.
@@ -137,6 +138,13 @@ printf 'Authorization: Bearer %s\n' "$(cat /var/lib/admturbo/checkuser/config)" 
 
 A resposta traz usuário, estado, validade em UTC e uma estimativa de processos SSH. Um processo não equivale necessariamente a uma conexão. A consulta aceita somente contas gerenciadas pelo painel. Para atualizar o índice após alterações externas, use `admturbo --sincronizar-checkuser`. A API retorna 401 para token inválido e 404 para conta ausente. A compatibilidade com clientes que esperam outros formatos de CheckUser ainda precisa ser conferida.
 
+### SSH_XHTTP (TLS) • OPÇÃO 20
+
+
+Em **02 → 20**, ou com `sudo admturbo --instalar-modulo 20`, informe a porta local (padrão 8443) e a porta do OpenSSH na VPS (padrão 22). Após instalar, volte à opção 20 para iniciar o serviço. O módulo não cria contas, não altera o OpenSSH nem abre o firewall. A autenticação e as permissões continuam sob a política do OpenSSH. O módulo 19 (BHTTP) e a opção 15 (V2Ray/Xray) são independentes.
+
+A unidade escuta somente em `127.0.0.1`. O certificado de laboratório vale para `localhost` e `127.0.0.1`. Em testes, use o certificado público em `/var/lib/admturbo/admturbo-ssh-xhttp/cert` como autoridade confiável e mantenha a chave privada no servidor. Para acesso externo é necessário configurar separadamente uma entrada HTTPS compatível com XHTTP e certificado válido para o domínio; não desative a verificação de TLS.
+
 ### UNIDADES RECONHECIDAS
 
 | Nº | Módulo | Nomes consultados antes de .service |
@@ -160,6 +168,7 @@ A resposta traz usuário, estado, validade em UTC e uma estimativa de processos 
 | 17 | WIREGUARD | `wg-quick@wg0`, `wg-quick@PERFIL` |
 | 18 | HCR CUSTOM | `hcr`, `hcr-server` |
 | 19 | BHTTP TUNNEL | `btun`, `bilola-server`, `bhttp` |
+| 20 | SSH_XHTTP (TLS) | `admturbo-ssh-xhttp` |
 
 **SSH** — A opção 01 permite consultar a configuração global com sshd -T, validar a sintaxe com sshd -t e recarregar o serviço ativo após uma nova validação. Não permite parar ou reiniciar o SSH. Uma configuração válida ainda pode impedir futuros logins. Mantenha uma sessão de recuperação antes de confirmar.
 
