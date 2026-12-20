@@ -3,6 +3,9 @@ on:
   push:
     branches: [entrega/admturbo-2-1-1, entrega/hcr-compat1]
     paths: [admturbo.py, painel.py, testar_instalacao.py, .github/workflows/instaladores.yml]
+  pull_request:
+    branches: [main]
+    paths: [admturbo.py, painel.py, testar_instalacao.py, .github/workflows/instaladores.yml]
 permissions:
   contents: read
 jobs:
@@ -51,6 +54,6 @@ jobs:
           WORKDIR /work
           RUN python3 -I -B -u testar_instalacao.py apt
           DOCKER
-      - name: Testar as unidades locais em máquina descartável
+      - name: Testar escuta local e tráfego BHTTP v1/v2 em máquina descartável
         if: always() && !cancelled() && runner.environment == 'github-hosted'
         run: sudo env ADM_CI=descartavel python3 -I -B -u testar_instalacao.py local
