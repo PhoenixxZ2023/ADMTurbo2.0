@@ -74,6 +74,29 @@ def check(endpoint, target, version, calibration=False):
             print('BHTTP',version,'• 64 KiB EM CADA SENTIDO • OK')
 
 
+# A opção 09 deve encaminhar um datagrama UDP local e devolver a resposta via TCP.
+def check_udpgw(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
+        udp.bind(('127.0.0.1', 0))
+        udp.settimeout(4)
+        host, udp_port = udp.getsockname()
+        address = socket.inet_aton(host) + struct.pack('!H', udp_port)
+        header = struct.pack('<BH', 0, 7) + address
+        request = b'admturbo-udp:' + os.urandom(32)
+        body = header + request
+        with socket.create_connection(('127.0.0.1', port), timeout=4) as client:
+            client.sendall(struct.pack('<H', len(body)) + body)
+            data, sender = udp.recvfrom(2048)
+            assert data == request, 'BADVPN: DATAGRAMA ENCAMINHADO DIFERENTE'
+            response = b'resposta:' + data
+            udp.sendto(response, sender)
+            (size,) = struct.unpack('<H', exact(client, 2))
+            expected = header + response
+            assert size == len(expected), 'BADVPN: TAMANHO DA RESPOSTA INVÁLIDO'
+            assert exact(client, size) == expected, 'BADVPN: RESPOSTA INVÁLIDA'
+    print('BADVPN • UDP IPv4 IDA E VOLTA • OK')
+
+
 a=runpy.run_path('admturbo.py')
 if sys.argv[1:]==['apt']:
     assert Path('/descartavel').is_file() and Path('/usr/sbin/policy-rc.d').exists()
@@ -117,9 +140,12 @@ elif sys.argv[1:]==['local']:
                 else:
                     raise RuntimeError(nome)
                 assert a['estado_servico'](nome)=='ATIVO'
-                if i==19:
+                if i in (9,19):
                     sockets=subprocess.check_output(['ss','-H','-lnt',f'sport = :{porta}'],text=True)
                     assert [linha.split()[3] for linha in sockets.splitlines()]==[f'127.0.0.1:{porta}']
+                if i==9:
+                    check_udpgw(porta)
+                if i==19:
                     endpoint=('127.0.0.1',porta)
                     check(endpoint,target,1)
                     check(endpoint,target,2,True)
