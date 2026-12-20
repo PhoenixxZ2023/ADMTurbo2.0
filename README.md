@@ -75,7 +75,7 @@ Se o diretório de administração estiver fora do PATH, use `/usr/local/sbin/ad
 | Opção | Operação |
 |---|---|
 | 01 | Criar, listar, renovar e excluir contas Linux gerenciadas. Alterar e bloquear a senha. |
-| 02 | Conexões e protocolos. Selecione um dos 19 módulos e, quando houver, a porta ou o perfil. |
+| 02 | Conexões e protocolos. Selecione um dos 20 módulos e, quando houver, a porta ou o perfil. |
 | 03 | Ferramentas extras. Consultar CPU, RAM, disco e kernel ou gerenciar o Fail2ban instalado. |
 | 04 | Consultar unidades locais da API e dos bots. |
 | 05 | Conferir o comando instalado contra a cópia local e exibir seu SHA-256. |
@@ -104,6 +104,7 @@ admturbo --instalar-modulo 09
 | Ubuntu via APT | 01 OpenSSH, 02 Dropbear, 04 Stunnel, 10 Squid, 11 OpenVPN e 17 ferramentas WireGuard | Exibe o plano e recusa remoções ou atualizações previstas. Use índices atualizados. Pacotes instalados são preservados. |
 | Serviço local | 05 SlowDNS UDP 15353, 09 BadVPN TCP 7300, 18 HCR TCP 18080 e 19 BHTTP TCP 18081 | HCR usa [TurboGH compat1](https://github.com/PhoenixxZ2023/TurboGH/releases/tag/turbogh-9). Os demais usam a [publicação do TurboScript](https://github.com/PhoenixxZ2023/turboscript/releases/tag/binarios-v1) com SHA-256 fixado. Todos aceitam AMD64 e ARM64. |
 | Serviço local | 03 SOCKS Python, 07 UDP Custom, 08 Hysteria 2, 12 CheckUser e 15 V2Ray e Xray | UDP Custom requer AMD64. Os demais aceitam AMD64 e ARM64. |
+| Serviço local | 20 SSH_XHTTP TLS, TCP 8443 | Baixa o executável BHTTP do TurboGH 12 com SHA-256 fixado em AMD64 e ARM64; ativa apenas o transporte XHTTP para o OpenSSH local. |
 | Serviço preexistente | 06 WS-EPRO, 13 AToken, 14 FileBrowser e 16 SSHGo | O administrador reconhece e controla unidades compatíveis instaladas separadamente. Não inclui instalação nativa desses quatro módulos. |
 
 **ANTES DE CONFIRMAR O APT** — Os pacotes podem abrir portas, iniciar serviços e habilitar a inicialização automática conforme a política do Ubuntu. Confira o console de recuperação e os conflitos de porta, especialmente entre Dropbear e OpenSSH. A instalação de um pacote não gera perfis OpenVPN ou WireGuard, certificados Stunnel ou regras de firewall.
@@ -137,6 +138,14 @@ printf 'Authorization: Bearer %s\n' "$(cat /var/lib/admturbo/checkuser/config)" 
 
 A resposta traz usuário, estado, validade em UTC e uma estimativa de processos SSH. Um processo não equivale necessariamente a uma conexão. A consulta aceita somente contas gerenciadas pelo painel. Para atualizar o índice após alterações externas, use `admturbo --sincronizar-checkuser`. A API retorna 401 para token inválido e 404 para conta ausente. A compatibilidade com clientes que esperam outros formatos de CheckUser ainda precisa ser conferida.
 
+### SSH_XHTTP (TLS) • OPÇÃO 20
+
+Disponível no código da série 2.1.4; o instalador fixado da 2.1.3 não inclui a opção 20.
+
+Em **02 → 20**, ou com `sudo admturbo --instalar-modulo 20`, informe a porta local (padrão 8443) e a porta do OpenSSH na VPS (padrão 22). Após instalar, volte à opção 20 para iniciar o serviço. O módulo não cria contas, não altera o OpenSSH nem abre o firewall. A autenticação e as permissões continuam sob a política do OpenSSH. O módulo 19 (BHTTP) e a opção 15 (V2Ray/Xray) são independentes.
+
+A unidade escuta somente em `127.0.0.1`. O certificado de laboratório vale para `localhost` e `127.0.0.1`. Em testes, use o certificado público em `/var/lib/admturbo/admturbo-ssh-xhttp/cert` como autoridade confiável e mantenha a chave privada no servidor. Para acesso externo é necessário configurar separadamente uma entrada HTTPS compatível com XHTTP e certificado válido para o domínio; não desative a verificação de TLS.
+
 ### UNIDADES RECONHECIDAS
 
 | Nº | Módulo | Nomes consultados antes de .service |
@@ -160,6 +169,7 @@ A resposta traz usuário, estado, validade em UTC e uma estimativa de processos 
 | 17 | WIREGUARD | `wg-quick@wg0`, `wg-quick@PERFIL` |
 | 18 | HCR CUSTOM | `hcr`, `hcr-server` |
 | 19 | BHTTP TUNNEL | `btun`, `bilola-server`, `bhttp` |
+| 20 | SSH_XHTTP (TLS) | `admturbo-ssh-xhttp` |
 
 **SSH** — A opção 01 permite consultar a configuração global com sshd -T, validar a sintaxe com sshd -t e recarregar o serviço ativo após uma nova validação. Não permite parar ou reiniciar o SSH. Uma configuração válida ainda pode impedir futuros logins. Mantenha uma sessão de recuperação antes de confirmar.
 

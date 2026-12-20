@@ -44,7 +44,7 @@ def recusa(unit,verb):
 
 with patch.object(a.Path,'is_dir',return_value=True),patch.object(a.Path,'glob',return_value=[]),patch.object(a,'executar',side_effect=simular):
     grupos,ok=a.inventario()
-    assert ok and len(grupos)==len(a.MODULOS)==19
+    assert ok and len(grupos)==len(a.MODULOS)==20
     assert set(grupos[15])=={'v2ray@perfil','xray@perfil2'}
     assert set(grupos[3])=={'python.8080','python.8081'}
     for i,unit in enumerate(amostras,1):
@@ -71,7 +71,7 @@ with patch.object(a.Path,'is_dir',return_value=True),patch.object(a.Path,'glob',
     with patch('builtins.input',side_effect=['15','2','2','','0']),contextlib.redirect_stdout(io.StringIO()):
         a.servicos()
     assert len(pedidos)==55
-print('APROVADO • 19 MÓDULOS, 55 AÇÕES SIMULADAS, PERFIS E CANCELAMENTO')
+print('APROVADO • 20 MÓDULOS, 55 AÇÕES SIMULADAS, PERFIS E CANCELAMENTO')
 
 for i,(nome,porta) in a.LOCAIS.items():
     spec=a.definir(i,porta,22,'dns.example.org')
@@ -104,7 +104,7 @@ with patch('platform.machine',return_value='x86_64'),patch('urllib.request.build
 print('APROVADO • PORTAS, DOMÍNIO, CANCELAMENTO E INTEGRIDADE')
 
 with patch.object(a,'oferecer_novo') as oferecer:
-    for numero,alvo in [(3,'socksPY'),(7,'udp-custom'),(8,'udp-hysteria'),(12,'checkuser')]:
+    for numero,alvo in [(3,'socksPY'),(7,'udp-custom'),(8,'udp-hysteria'),(12,'checkuser'),(20,'admturbo-ssh-xhttp')]:
         a.oferecer(numero)
         oferecer.assert_called_with(alvo)
     for opcao,alvo in [('1','v2ray'),('2','xray')]:
@@ -112,12 +112,12 @@ with patch.object(a,'oferecer_novo') as oferecer:
             a.oferecer(15)
         oferecer.assert_called_with(alvo)
     for servidor,segundo,opcao in [('v2ray','xray','92'),('xray','v2ray','91')]:
-        grupos={i:{} for i in range(1,20)}
+        grupos={i:{} for i in range(1,21)}
         grupos[15]={servidor:'ATIVO'}
         with patch.object(a,'inventario',return_value=(grupos,True)),patch('builtins.input',side_effect=['15',opcao,'','0']),contextlib.redirect_stdout(io.StringIO()):
             a.servicos()
         oferecer.assert_called_with(segundo)
-    assert oferecer.call_count==8
+    assert oferecer.call_count==9
 for nome in ('socksPY','checkuser'):
     compile(a.programa(nome),nome,'exec')
 for nome,porta in [('ssh',1080),('socksPY',22),('v2ray',65536),('checkuser',True)]:
